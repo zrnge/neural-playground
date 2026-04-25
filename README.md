@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="License MIT">
 </div>
 
-Developed by **[Zrnge](https://github.com/zrnge)** | [View Repository](https://github.com/zrnge/neural-playground)
+Developed by **[Zrnge](https://github.com/zrnge)** | [TRY IT NOW](https://zrnge.github.io/neural-playground/)
 
 A stunning, comprehensive, browser-based neural network simulator built entirely from scratch in vanilla JavaScript. This project serves as an educational tool to understand the inner workings, mathematics, and architectures of powerful AI models. 
 
