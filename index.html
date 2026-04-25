@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neural Playground</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --tx:#ffffff;--tx2:#a0aec0;--bg:#0f172a;
+  --rnn:#38bdf8;--lstm:#a78bfa;--cnn:#4ade80;
+  --gan:#f43f5e;--dcgan:#e879f9;--pix:#38bdf8;
+  --cycle:#7dd3fc;--style:#fde047;--trans:#4ade80;
+  --diff:#818cf8;--moe:#fbbf24;
+  --warn:#fb923c;--err:#ef4444;--ok:#22c55e;
+  --gap:16px;--radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body {
+  margin: 0; padding: 0; min-height: 100vh;
+  font-family: 'Inter', sans-serif; font-size: 14px;
+  color: var(--tx);
+  background: linear-gradient(135deg, #0f172a, #1e1b4b, #064e3b);
+  background-size: 400% 400%;
+  animation: gradientBG 20s ease infinite;
+}
+@keyframes gradientBG { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+
+h1 { font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 700; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+h2 { font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #f8fafc; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px; }
+h3 { font-size: 13px; font-weight: 600; color: var(--tx2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+
+/* Glassmorphism Panels */
+.panel {
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.panel:hover { box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4); border-color: rgba(255,255,255,0.15); }
+
+/* Buttons */
+button {
+  background: rgba(255, 255, 255, 0.05); color: var(--tx);
+  border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;
+  padding: 8px 16px; cursor: pointer; font-size: 13px; font-weight: 600;
+  transition: all 0.2s; font-family: 'Inter', sans-serif;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+button:hover { background: rgba(255, 255, 255, 0.1); transform: translateY(-1px); }
+button:active { transform: translateY(1px); }
+button.primary { background: linear-gradient(45deg, #2563eb, #3b82f6); border: none; }
+button.primary:hover { background: linear-gradient(45deg, #1d4ed8, #2563eb); box-shadow: 0 0 15px rgba(59, 130, 246, 0.5); }
+button.success { background: linear-gradient(45deg, #059669, #10b981); border: none; }
+button.danger { background: linear-gradient(45deg, #dc2626, #ef4444); border: none; }
+button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* Inputs */
+textarea, input[type=text] {
+  background: rgba(0, 0, 0, 0.3); color: var(--tx);
+  border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;
+  padding: 10px 12px; font-family: 'Inter', monospace; font-size: 13px; width: 100%;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+textarea:focus, input:focus { outline: none; border-color: var(--rnn); box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
+
+/* Tabs */
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; background: rgba(0,0,0,0.2); padding: 4px; border-radius: 10px; }
+.tab-btn { padding: 8px 16px; border-radius: 8px; border: none; background: transparent; color: var(--tx2); box-shadow: none; }
+.tab-btn:hover { background: rgba(255,255,255,0.05); }
+
+/* Active Tabs glowing effect */
+.tab-btn.active[data-tab="rnn"]{background: rgba(56,189,248,0.15); color: var(--rnn); box-shadow: inset 0 0 10px rgba(56,189,248,0.2);}
+.tab-btn.active[data-tab="lstm"]{background: rgba(167,139,250,0.15); color: var(--lstm); box-shadow: inset 0 0 10px rgba(167,139,250,0.2);}
+.tab-btn.active[data-tab="cnn"]{background: rgba(74,222,128,0.15); color: var(--cnn); box-shadow: inset 0 0 10px rgba(74,222,128,0.2);}
+.tab-btn.active[data-tab="gan"]{background: rgba(244,63,94,0.15); color: var(--gan); box-shadow: inset 0 0 10px rgba(244,63,94,0.2);}
+.tab-btn.active[data-tab="dcgan"]{background: rgba(232,121,249,0.15); color: var(--dcgan); box-shadow: inset 0 0 10px rgba(232,121,249,0.2);}
+.tab-btn.active[data-tab="pix2pix"]{background: rgba(56,189,248,0.15); color: var(--pix); box-shadow: inset 0 0 10px rgba(56,189,248,0.2);}
+.tab-btn.active[data-tab="cyclegan"]{background: rgba(125,211,252,0.15); color: var(--cycle); box-shadow: inset 0 0 10px rgba(125,211,252,0.2);}
+.tab-btn.active[data-tab="stylegan"]{background: rgba(253,224,71,0.15); color: var(--style); box-shadow: inset 0 0 10px rgba(253,224,71,0.2);}
+.tab-btn.active[data-tab="transformer"]{background: rgba(74,222,128,0.15); color: var(--trans); box-shadow: inset 0 0 10px rgba(74,222,128,0.2);}
+.tab-btn.active[data-tab="diffusion"]{background: rgba(129,140,248,0.15); color: var(--diff); box-shadow: inset 0 0 10px rgba(129,140,248,0.2);}
+.tab-btn.active[data-tab="moe"]{background: rgba(251,191,36,0.15); color: var(--moe); box-shadow: inset 0 0 10px rgba(251,191,36,0.2);}
+
+/* Layout */
+#app{max-width:1500px;margin: 0 auto;padding: 24px;}
+header{display:flex;align-items:center;gap:16px;padding-bottom: 16px;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:24px;flex-wrap:wrap;}
+.tab-content{display:none; animation: fadeIn 0.3s ease;}
+@keyframes fadeIn { from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:translateY(0)} }
+.tab-content.active{display:grid;}
+.pg{grid-template-columns:320px 1fr 300px;gap:var(--gap);align-items:start;}
+.pg-cnn{grid-template-columns:320px 1fr 320px;gap:var(--gap);align-items:start;}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.spacer{height:16px;}
+
+/* Visuals */
+canvas{display:block;border-radius:8px;background:rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);}
+.viz-label{font-size:11px;color:var(--tx2);margin:8px 0 4px;font-weight:600;letter-spacing:0.5px;}
+.eq{font-family:'Inter', monospace;font-size:12px;color:#86efac;background:rgba(20,83,45,0.4);
+padding:8px 12px;border-radius:8px;margin:8px 0;border-left:3px solid var(--ok); box-shadow: 0 2px 8px rgba(0,0,0,0.2);}
+.explain{font-size:13px;color:var(--tx2);background:rgba(0,0,0,0.2);padding:12px;
+border-radius:8px;margin-top:8px;line-height:1.6; border: 1px solid rgba(255,255,255,0.05);}
+.loss-val{font-size:24px;font-family:'Outfit', sans-serif;font-weight:700;color:var(--warn);margin:4px 0; text-shadow: 0 0 10px rgba(251,146,60,0.3);}
+.step-count{font-size:12px;color:var(--tx2);}
+.badge{display:inline-block;padding:3px 8px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.badge-rnn{background:rgba(56,189,248,0.2);color:var(--rnn);}
+.badge-lstm{background:rgba(167,139,250,0.2);color:var(--lstm);}
+.badge-cnn{background:rgba(74,222,128,0.2);color:var(--cnn);}
+
+/* LSTM gate colors */
+.gate-f{color:#ef4444;} .gate-i{color:#22c55e;} .gate-g{color:#38bdf8;} .gate-o{color:#fb923c;}
+
+/* Others */
+.class-btns{display:flex;gap:4px;margin:8px 0;}
+.class-btn{flex:1;padding:8px 4px;border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2);}
+.class-btn.selected[data-cls="0"]{border-color:#ef4444; background:rgba(239,68,68,0.2);}
+.class-btn.selected[data-cls="1"]{border-color:#38bdf8; background:rgba(56,189,248,0.2);}
+.class-btn.selected[data-cls="2"]{border-color:#22c55e; background:rgba(34,197,94,0.2);}
+.class-btn.selected[data-cls="3"]{border-color:#a78bfa; background:rgba(167,139,250,0.2);}
+#dataset-gallery{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow-y:auto;
+background:rgba(0,0,0,0.2);border-radius:8px;padding:8px;margin-top:8px;min-height:50px; border:1px solid rgba(255,255,255,0.05);}
+.prediction-box{background:rgba(0,0,0,0.3);border-radius:8px;padding:12px;margin-top:12px;text-align:center; border: 1px solid rgba(255,255,255,0.1);}
+.pred-value{font-size:20px;font-family:'Outfit',sans-serif;font-weight:700;margin-top:4px;color:var(--tx);}
+.scroll{overflow-y:auto;max-height:calc(100vh - 180px); padding-right: 12px;}
+.scroll::-webkit-scrollbar { width: 6px; }
+.scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); border-radius: 10px; }
+.scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+.scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+
+.fmaps{display:flex;flex-wrap:wrap;gap:8px;}
+.fmap-item{text-align:center;}
+.fmap-label{font-size:10px;color:var(--tx2);margin-top:4px;}
+#rnn-generated,#lstm-generated{background:rgba(0,0,0,0.4);border-radius:8px;padding:12px;
+font-family:'Inter',monospace;font-size:13px;color:#86efac;margin-top:8px;min-height:40px;
+word-break:break-all;line-height:1.6;max-height:120px;overflow-y:auto; border: 1px solid rgba(255,255,255,0.05); box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);}
+
+input[type=range] { -webkit-appearance: none; background: rgba(255,255,255,0.1); height: 6px; border-radius: 3px; outline: none; padding:0; border:none; margin: 10px 0; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--tx); cursor: pointer; box-shadow: 0 0 10px rgba(255,255,255,0.5); }
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div>
+    <h1>Neural Playground</h1>
+    <div style="font-size:12px;color:var(--tx2);margin-top:2px;">Train RNN · LSTM · CNN interactively — Developed by <a href="https://github.com/zrnge/neural-playground" style="color:var(--rnn);text-decoration:none;font-weight:bold;">Zrnge</a></div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="rnn">RNN</button>
+    <button class="tab-btn" data-tab="lstm">LSTM</button>
+    <button class="tab-btn" data-tab="cnn">CNN</button>
+    <button class="tab-btn" data-tab="gan">Vanilla GAN</button>
+    <button class="tab-btn" data-tab="dcgan">DCGAN</button>
+    <button class="tab-btn" data-tab="pix2pix">Pix2Pix</button>
+    <button class="tab-btn" data-tab="cyclegan">CycleGAN</button>
+    <button class="tab-btn" data-tab="stylegan">StyleGAN</button>
+    <button class="tab-btn" data-tab="transformer">Transformer</button>
+    <button class="tab-btn" data-tab="diffusion">Diffusion</button>
+    <button class="tab-btn" data-tab="moe">MoE</button>
+
+</div>
+</header>
+
+<!-- ═══════════════════════════════ RNN TAB ═══════════════════════════════ -->
+<div id="tab-rnn" class="tab-content active pg">
+
+  <!-- LEFT: corpus + controls -->
+  <div class="panel scroll">
+    <h2><span class="badge badge-rnn">RNN</span> Training Data</h2>
+<div class="explain"><b>TL;DR:</b> RNNs process sequential data (like text) one step at a time. They maintain a "hidden state" (memory) but struggle with long sequences due to "vanishing gradients", forgetting earlier inputs.</div>
+    <h3>Training Corpus</h3>
+    <textarea id="rnn-corpus" rows="6">to be or not to be that is the question
+whether tis nobler in the mind to suffer
+the slings and arrows of outrageous fortune</textarea>
+    <div class="row" style="margin-top:6px;">
+      <button class="primary" id="rnn-set-corpus">Set Corpus</button>
+      <button id="rnn-reset">Reset Weights</button>
+    </div>
+    <div class="spacer"></div>
+    <div id="rnn-vocab-display" class="explain"></div>
+
+    <div class="spacer"></div>
+    <h3>Train Step by Step</h3>
+    <div class="explain">Click <b>Step ×1</b> to process one sequence chunk and update weights. Watch the hidden state and output probs change live.</div>
+    <div class="row" style="margin-top:8px;">
+      <button class="primary" id="rnn-step1">Step ×1</button>
+      <button id="rnn-step10">Step ×10</button>
+      <button id="rnn-step100">Step ×100</button>
+    </div>
+    <div class="row" style="margin-top:6px;">
+      <button id="rnn-stop">Stop</button>
+      <button id="rnn-auto" class="success">Auto Train</button>
+    </div>
+
+    <div class="spacer"></div>
+    <h3>Generate Text</h3>
+    <input type="text" id="rnn-seed" placeholder="Seed char (leave blank = random)" style="margin-bottom:6px;">
+    <button id="rnn-generate">Generate 100 chars</button>
+    <div id="rnn-generated">Train first, then generate...</div>
+  </div>
+
+  <!-- CENTER: network diagram -->
+  <div class="panel scroll">
+    <h2>Network State — Forward Pass</h2>
+    <div class="eq">h_t = tanh( Wxh · x_t  +  Whh · h_{t-1}  +  bh )</div>
+    <div class="eq">y_t = Why · h_t  +  by        →  softmax  →  p_t</div>
+
+    <div class="row" style="align-items:flex-start;gap:16px;">
+      <!-- Input + matrices column -->
+      <div style="flex:1;">
+        <div class="viz-label">▶ Input x_t (one-hot, showing first 32 chars of vocab)</div>
+        <canvas id="rnn-input-c" width="260" height="20"></canvas>
+
+        <div class="viz-label">▶ Weight matrix Wxh  (hidden × vocab) — red=+, blue=−</div>
+        <canvas id="rnn-wxh-c" width="260" height="64"></canvas>
+
+        <div class="viz-label">▶ Recurrent matrix Whh  (hidden × hidden)</div>
+        <canvas id="rnn-whh-c" width="128" height="128"></canvas>
+
+        <div class="viz-label">▶ Output matrix Why  (vocab × hidden)</div>
+        <canvas id="rnn-why-c" width="260" height="64"></canvas>
+      </div>
+
+      <!-- States + output column -->
+      <div style="width:180px;">
+        <div class="viz-label">▶ Hidden state h_t</div>
+        <canvas id="rnn-hidden-c" width="160" height="128"></canvas>
+
+        <div class="viz-label" style="margin-top:8px;">▶ Output probabilities p_t</div>
+        <canvas id="rnn-output-c" width="160" height="200"></canvas>
+
+        <div id="rnn-explain" class="explain" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: loss + stats -->
+  <div class="panel">
+    <h2>Training Progress</h2>
+    <div class="loss-val" id="rnn-loss-val">—</div>
+    <div class="step-count" id="rnn-step-val">Steps: 0</div>
+    <div class="viz-label" style="margin-top:8px;">Loss curve (smoothed)</div>
+    <canvas id="rnn-loss-c" width="236" height="120" style="background:var(--bg3);border-radius:4px;"></canvas>
+
+    <div class="spacer"></div>
+    <h3>Current Prediction</h3>
+    <div id="rnn-pred-box" class="prediction-box">
+      <div class="pred-label">Given "..." network predicts:</div>
+      <div class="pred-value" id="rnn-pred-char">—</div>
+    </div>
+
+    <div class="spacer"></div>
+    <h3>How RNN Works</h3>
+    <div class="explain">
+      <b>x_t</b> — one-hot vector for current char<br>
+      <b>h_t</b> — hidden state (memory) updated each step<br>
+      <b>Wxh</b> — maps input to hidden space<br>
+      <b>Whh</b> — recurrent connection (hidden→hidden)<br>
+      <b>Why</b> — maps hidden to vocabulary scores<br>
+      <b>BPTT</b> — gradients flow back through time steps<br>
+      <b>Loss</b> = -log(p[correct_char]) summed over sequence
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ LSTM TAB ═══════════════════════════════ -->
+<div id="tab-lstm" class="tab-content pg">
+
+  <!-- LEFT -->
+  <div class="panel scroll">
+    <h2><span class="badge badge-lstm">LSTM</span> Training Data</h2>
+<div class="explain"><b>TL;DR:</b> LSTMs fix the RNN memory problem by using a "Cell State" conveyor belt. Three gates (Forget, Input, Output) learn exactly what information to keep, write, and read, enabling long-term memory.</div>
+    <h3>Training Corpus</h3>
+    <textarea id="lstm-corpus" rows="6">to be or not to be that is the question
+whether tis nobler in the mind to suffer
+the slings and arrows of outrageous fortune</textarea>
+    <div class="row" style="margin-top:6px;">
+      <button class="primary" id="lstm-set-corpus">Set Corpus</button>
+      <button id="lstm-reset">Reset Weights</button>
+    </div>
+    <div id="lstm-vocab-display" class="explain" style="margin-top:6px;"></div>
+
+    <div class="spacer"></div>
+    <h3>Train Step by Step</h3>
+    <div class="explain">Each step runs BPTT through a sequence chunk, updating all 4 gate weights. Watch gates learn to control memory flow.</div>
+    <div class="row" style="margin-top:8px;">
+      <button class="primary" id="lstm-step1">Step ×1</button>
+      <button id="lstm-step10">Step ×10</button>
+      <button id="lstm-step100">Step ×100</button>
+    </div>
+    <div class="row" style="margin-top:6px;">
+      <button id="lstm-stop">Stop</button>
+      <button id="lstm-auto" class="success">Auto Train</button>
+    </div>
+
+    <div class="spacer"></div>
+    <h3>Generate Text</h3>
+    <input type="text" id="lstm-seed" placeholder="Seed char (leave blank = random)">
+    <button id="lstm-generate" style="margin-top:6px;">Generate 100 chars</button>
+    <div id="lstm-generated">Train first, then generate...</div>
+  </div>
+
+  <!-- CENTER: LSTM diagram -->
+  <div class="panel scroll">
+    <h2>LSTM Gates &amp; State — Forward Pass</h2>
+    <div class="eq">concat = [h_{t-1} ; x_t]</div>
+    <div class="eq" style="border-color:#f85149;color:#f85149;background:#1a0a0a;">f = σ(Wf·concat + bf)  — <b>Forget Gate</b>: what to erase from cell</div>
+    <div class="eq" style="border-color:#3fb950;color:#3fb950;background:#0a1a0a;">i = σ(Wi·concat + bi)  — <b>Input Gate</b>: what new info to write</div>
+    <div class="eq" style="border-color:#58a6ff;color:#58a6ff;background:#0a0f1a;">g = tanh(Wg·concat + bg) — <b>Cell Gate</b>: candidate values</div>
+    <div class="eq" style="border-color:#f0883e;color:#f0883e;background:#1a0f0a;">o = σ(Wo·concat + bo)  — <b>Output Gate</b>: what to expose</div>
+    <div class="eq">c_t = f ⊙ c_{t-1}  +  i ⊙ g    →   h_t = o ⊙ tanh(c_t)</div>
+
+    <div class="row" style="align-items:flex-start;gap:12px;margin-top:10px;">
+      <div style="flex:1;">
+        <div class="viz-label">▶ Forget gate f  (what % of cell to keep)</div>
+        <canvas id="lstm-f-c" width="240" height="40"></canvas>
+
+        <div class="viz-label" style="margin-top:6px;">▶ Input gate i  (how much new info)</div>
+        <canvas id="lstm-i-c" width="240" height="40"></canvas>
+
+        <div class="viz-label" style="margin-top:6px;">▶ Cell gate g  (candidate values)</div>
+        <canvas id="lstm-g-c" width="240" height="40"></canvas>
+
+        <div class="viz-label" style="margin-top:6px;">▶ Output gate o  (what to expose)</div>
+        <canvas id="lstm-o-c" width="240" height="40"></canvas>
+
+        <div class="viz-label" style="margin-top:8px;">▶ Cell state c_t  (long-term memory)</div>
+        <canvas id="lstm-cell-c" width="240" height="40"></canvas>
+
+        <div class="viz-label" style="margin-top:6px;">▶ Hidden state h_t  (short-term + output)</div>
+        <canvas id="lstm-hidden-c" width="240" height="40"></canvas>
+
+        <div class="viz-label" style="margin-top:8px;">▶ Weight matrix Wf  (forget gate)</div>
+        <canvas id="lstm-wf-c" width="240" height="48"></canvas>
+        <div class="viz-label">▶ Weight matrix Wi  (input gate)</div>
+        <canvas id="lstm-wi-c" width="240" height="48"></canvas>
+      </div>
+
+      <div style="width:160px;">
+        <div class="viz-label">▶ Output probs p_t</div>
+        <canvas id="lstm-output-c" width="150" height="200"></canvas>
+        <div id="lstm-explain" class="explain" style="margin-top:8px;font-size:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="panel">
+    <h2>Training Progress</h2>
+    <div class="loss-val" id="lstm-loss-val">—</div>
+    <div class="step-count" id="lstm-step-val">Steps: 0</div>
+    <canvas id="lstm-loss-c" width="236" height="120" style="background:var(--bg3);border-radius:4px;margin-top:6px;"></canvas>
+
+    <div class="spacer"></div>
+    <div id="lstm-pred-box" class="prediction-box">
+      <div class="pred-label">Network predicts:</div>
+      <div class="pred-value" id="lstm-pred-char">—</div>
+    </div>
+
+    <div class="spacer"></div>
+    <h3>Why LSTM beats RNN</h3>
+    <div class="explain">
+      <b>Problem with vanilla RNN:</b> gradients vanish or explode over long sequences — the network "forgets" early inputs.<br><br>
+      <b>LSTM solution:</b> the cell state <em>c_t</em> acts as a "conveyor belt" — gates learn to open/close, letting gradients flow unchanged across many steps.<br><br>
+      <span class="gate-f">■ Forget:</span> erase irrelevant memory<br>
+      <span class="gate-i">■ Input:</span> write new information<br>
+      <span class="gate-g">■ Cell:</span> candidate values (tanh)<br>
+      <span class="gate-o">■ Output:</span> filter cell → hidden
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ CNN TAB ═══════════════════════════════ -->
+<div id="tab-cnn" class="tab-content pg-cnn">
+
+  <!-- LEFT: draw pad -->
+  <div class="panel">
+    <h2><span class="badge badge-cnn">CNN</span> Draw Input (16×16)</h2>
+<div class="explain"><b>TL;DR:</b> CNNs slide "Filters" over an image to detect local patterns like edges and corners. "Max Pooling" shrinks the image, and a Fully Connected layer classifies the final result.</div>
+    <div style="display:flex;gap:8px;align-items:flex-start;">
+      <div>
+        <canvas id="cnn-draw-canvas" width="256" height="256"></canvas>
+        <div class="row" style="margin-top:6px;">
+          <button id="cnn-clear" class="danger">Clear</button>
+          <button id="cnn-invert">Invert</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+    <h3>Select Class</h3>
+    <div class="class-btns">
+      <button class="class-btn selected" data-cls="0" id="cb0">Class 0</button>
+      <button class="class-btn" data-cls="1" id="cb1">Class 1</button>
+      <button class="class-btn" data-cls="2" id="cb2">Class 2</button>
+      <button class="class-btn" data-cls="3" id="cb3">Class 3</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:4px;">
+      <input type="text" id="cls0-name" placeholder="Class 0 name" value="Horizontal">
+      <input type="text" id="cls1-name" placeholder="Class 1 name" value="Vertical">
+    </div>
+    <div style="display:flex;gap:6px;margin-top:4px;">
+      <input type="text" id="cls2-name" placeholder="Class 2 name" value="Diagonal">
+      <input type="text" id="cls3-name" placeholder="Class 3 name" value="Circle">
+    </div>
+
+    <div class="spacer"></div>
+    <button class="success" id="cnn-add" style="width:100%;padding:8px;">➕ Add to Training Set</button>
+    <button id="cnn-classify" class="primary" style="width:100%;padding:8px;margin-top:6px;">🔍 Classify Current Drawing</button>
+
+    <div id="cnn-classify-result" class="prediction-box" style="display:none;margin-top:8px;">
+      <div class="pred-label">CNN predicts:</div>
+      <div class="pred-value" id="cnn-pred-label">—</div>
+      <canvas id="cnn-prob-c" width="240" height="80" style="margin-top:6px;"></canvas>
+    </div>
+  </div>
+
+  <!-- CENTER: CNN layers visualization -->
+  <div class="panel scroll">
+    <h2>CNN Layer Visualization</h2>
+    <div class="eq">Input(16×16) → Conv(4 filters, 3×3) → ReLU → MaxPool(2×2) → FC → Softmax</div>
+
+    <div class="viz-label" style="margin-top:8px;">▶ Input (16×16 pixels)</div>
+    <canvas id="cnn-input-vis" width="112" height="112" style="background:#000;border-radius:3px;"></canvas>
+
+    <div class="viz-label" style="margin-top:8px;">▶ Conv Layer — 4 filters (3×3) — learned edge/pattern detectors</div>
+    <div class="fmaps" id="cnn-filters-vis"></div>
+
+    <div class="viz-label" style="margin-top:8px;">▶ Feature Maps after Conv + ReLU (14×14 each)</div>
+    <div class="fmaps" id="cnn-conv-vis"></div>
+
+    <div class="viz-label" style="margin-top:8px;">▶ After MaxPool (7×7 each) — spatial downsampling</div>
+    <div class="fmaps" id="cnn-pool-vis"></div>
+
+    <div class="viz-label" style="margin-top:8px;">▶ Fully-Connected weights (classes × 196)</div>
+    <canvas id="cnn-fc-vis" width="392" height="40" style="background:var(--bg3);border-radius:3px;"></canvas>
+
+    <div id="cnn-explain" class="explain" style="margin-top:8px;"></div>
+
+    <div class="spacer"></div>
+    <h3>How CNN Works</h3>
+    <div class="explain">
+      <b>Convolution:</b> each filter slides over the image, computing dot products — learning to detect patterns (edges, corners, textures).<br><br>
+      <b>ReLU:</b> sets negative activations to 0 — adds non-linearity so the network can learn complex functions.<br><br>
+      <b>MaxPool:</b> takes the max in 2×2 windows — makes features translation-invariant and reduces computation.<br><br>
+      <b>FC layer:</b> combines all features to make final class prediction.<br><br>
+      <b>Backprop:</b> gradients flow through pool → relu → conv → updating filter weights to detect more useful patterns.
+    </div>
+  </div>
+
+  <!-- RIGHT: dataset + training -->
+  <div class="panel">
+    <h2>Training Dataset</h2>
+    <div style="font-size:11px;color:var(--tx2);" id="cnn-ds-count">0 examples</div>
+    <div id="dataset-gallery"></div>
+
+    <div class="spacer"></div>
+    <h3>Train</h3>
+    <div class="row">
+      <button class="primary" id="cnn-step1">Step ×1</button>
+      <button id="cnn-step10">Step ×10</button>
+      <button id="cnn-epoch">Full Epoch</button>
+    </div>
+    <div class="row" style="margin-top:6px;">
+      <button id="cnn-stop">Stop</button>
+      <button id="cnn-auto" class="success">Auto Train</button>
+      <button id="cnn-reset" class="danger">Reset</button>
+    </div>
+
+    <div class="spacer"></div>
+    <h3>Loss &amp; Accuracy</h3>
+    <div class="loss-val" id="cnn-loss-val">—</div>
+    <div class="step-count" id="cnn-acc-val">Accuracy: —</div>
+    <canvas id="cnn-loss-c" width="256" height="110" style="background:var(--bg3);border-radius:4px;margin-top:6px;"></canvas>
+
+    <div class="spacer"></div>
+    <h3>Learning Rate</h3>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <input type="range" id="cnn-lr" min="-4" max="-1" step="0.5" value="-2" style="flex:1;">
+      <span id="cnn-lr-val" style="font-size:12px;color:var(--warn);width:50px;">0.01</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- VANILLA GAN -->
+<div id="tab-gan" class="tab-content pg">
+  <div class="panel">
+    <h2><span class="badge" style="background:#3a1d1d;color:var(--gan)">GAN</span> Generative Adversarial Network</h2>
+    <div class="explain">
+      <b>Goal:</b> Train a Generator (G) to produce data that fools a Discriminator (D). D tries to distinguish real data from fake data.<br><br>
+      <b>Minimax Game:</b><br>
+      min_G max_D V(D,G) = E[log(D(x))] + E[log(1 - D(G(z)))]
+    </div>
+    <div class="spacer"></div>
+    <h3>Target Distribution (Real Data)</h3>
+    <canvas id="gan-real-c" width="274" height="60"></canvas>
+    <div class="spacer"></div>
+    <div class="row">
+      <button class="primary" id="gan-step">Step Training</button>
+      <button id="gan-auto">Auto Train</button>
+      <button id="gan-reset">Reset</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="loss-val" id="gan-loss-d">D Loss: —</div>
+    <div class="loss-val" id="gan-loss-g" style="color:var(--gan);">G Loss: —</div>
+    <div id="gan-steps" style="font-size:11px;color:var(--tx2);">Epochs: 0</div>
+  </div>
+  <div class="panel">
+    <h2>Architecture & Forward Pass</h2>
+    <div class="eq">Latent Noise z (1D) → Generator(z) → Fake Data x'</div>
+    <canvas id="gan-gen-c" width="400" height="100"></canvas>
+    <div class="eq" style="border-color:#f85149;color:#f85149;">Real x or Fake x' → Discriminator(x) → Probability [0,1]</div>
+    <canvas id="gan-disc-c" width="400" height="100"></canvas>
+  </div>
+  <div class="panel">
+    <h2>Training Visualizer</h2>
+    <div class="viz-label">Distribution Overlap (Green=Real, Red=Fake)</div>
+    <canvas id="gan-dist-c" width="274" height="200"></canvas>
+    <div class="explain">As training progresses, the Red distribution (Fake) should shift and morph to match the Green distribution (Real).</div>
+  </div>
+</div>
+
+<!-- TRANSFORMER -->
+<div id="tab-transformer" class="tab-content pg">
+  <div class="panel">
+    <h2><span class="badge" style="background:#1a3d25;color:var(--trans)">Transformer</span> Self-Attention</h2>
+    <div class="explain">
+      Transformers process all tokens simultaneously using <b>Self-Attention</b>, rather than sequentially like RNNs.<br>
+      <i>"Attention Is All You Need"</i>
+    </div>
+    <div class="spacer"></div>
+    <h3>Input Sequence</h3>
+    <input type="text" id="trans-input" value="AI is powerful" style="width:100%;padding:6px;background:var(--bg3);color:var(--tx);border:1px solid var(--bd);">
+    <div class="row" style="margin-top:6px;">
+      <button class="primary" id="trans-process">Process Sequence</button>
+    </div>
+    <div class="spacer"></div>
+    <h3>How it works</h3>
+    <div class="explain">
+      1. Embed inputs into vectors.<br>
+      2. Multiply by Wq, Wk, Wv to get Query, Key, Value matrices.<br>
+      3. Compute Attention Scores = (Q × K^T) / sqrt(d_k).<br>
+      4. Apply Softmax to get weights.<br>
+      5. Multiply by V to get final context representations.
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Self-Attention Mechanism</h2>
+    <div class="eq">Attention(Q, K, V) = softmax( (Q·K^T) / √d ) · V</div>
+    <div class="row" style="gap:16px;">
+      <div>
+        <div class="viz-label">Query Matrix (Q)</div>
+        <canvas id="trans-q-c" width="120" height="120"></canvas>
+      </div>
+      <div>
+        <div class="viz-label">Key Matrix (K)</div>
+        <canvas id="trans-k-c" width="120" height="120"></canvas>
+      </div>
+      <div>
+        <div class="viz-label">Value Matrix (V)</div>
+        <canvas id="trans-v-c" width="120" height="120"></canvas>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="viz-label">Q × K^T (Raw Attention Scores)</div>
+    <canvas id="trans-score-c" width="400" height="100"></canvas>
+  </div>
+  <div class="panel">
+    <h2>Attention Heatmap</h2>
+    <div class="viz-label">Softmax Attention Weights (Who attends to whom?)</div>
+    <canvas id="trans-heat-c" width="274" height="274"></canvas>
+    <div class="explain">
+      Bright spots indicate strong attention. For example, the word "powerful" might heavily attend to "AI" to understand its context.
+    </div>
+  </div>
+</div>
+
+<!-- STYLEGAN -->
+<div id="tab-stylegan" class="tab-content pg">
+  <div class="panel">
+    <h2><span class="badge" style="background:#3d2e00;color:var(--style)">StyleGAN</span> AdaIN Simulator</h2>
+    <div class="explain">
+      StyleGAN controls image synthesis by mapping latent noise <i>z</i> to an intermediate latent space <i>w</i>, and then injecting it via <b>Adaptive Instance Normalization (AdaIN)</b> at each convolution layer.
+    </div>
+    <div class="spacer"></div>
+    <h3>Latent Vector (z) Controls</h3>
+    <div class="viz-label">Style 1 (Color scheme)</div>
+    <input type="range" id="sg-z1" min="-1" max="1" step="0.1" value="0">
+    <div class="viz-label">Style 2 (Pattern density)</div>
+    <input type="range" id="sg-z2" min="-1" max="1" step="0.1" value="0">
+    <div class="viz-label">Style 3 (Brightness)</div>
+    <input type="range" id="sg-z3" min="-1" max="1" step="0.1" value="0">
+  </div>
+  <div class="panel">
+    <h2>Mapping & Synthesis Network</h2>
+    <div class="eq">w = MappingNet(z)  →  AdaIN(x, y) = y_s * ((x - μ)/σ) + y_b</div>
+    <div class="viz-label">Intermediate Latent w (Disentangled representation)</div>
+    <canvas id="sg-w-c" width="400" height="40"></canvas>
+    <div class="spacer"></div>
+    <div class="viz-label">AdaIN Style Injection Layer</div>
+    <canvas id="sg-adain-c" width="400" height="80"></canvas>
+  </div>
+  <div class="panel">
+    <h2>Generated Output</h2>
+    <div class="viz-label">Synthesized Image Feature Map</div>
+    <canvas id="sg-out-c" width="274" height="274"></canvas>
+    <div class="explain">Adjust the sliders to inject different styles via AdaIN, instantly changing the visual characteristics of the generated map.</div>
+  </div>
+</div>
+
+<!-- DCGAN, PIX2PIX, CYCLEGAN PLACEHOLDERS -->
+<div id="tab-dcgan" class="tab-content pg">
+  <div class="panel">
+    <h2><span class="badge" style="background:#2d1a5e;color:var(--dcgan)">DCGAN</span> Deep Convolutional GAN</h2>
+    <div class="explain">Uses Transposed Convolutions in the Generator to upsample spatial data, and standard Convolutions in the Discriminator.</div>
+    <div style="padding:40px 10px;text-align:center;color:var(--tx2);"><i>Visual Architecture Simulator</i><br><br>G: 1x1 → 4x4 → 8x8 → 16x16<br>D: 16x16 → 8x8 → 4x4 → 1</div>
+  </div>
+  <div class="panel" style="grid-column: span 2;">
+    <h2>DCGAN Generator Upsampling</h2>
+    <div class="eq">Transposed Conv: expands spatial dimensions while learning features.</div>
+    <canvas id="dcgan-vis-c" width="600" height="300"></canvas>
+  </div>
+</div>
+<div id="tab-pix2pix" class="tab-content pg">
+  <div class="panel">
+    <h2><span class="badge" style="background:#1a3258;color:var(--pix)">Pix2Pix</span> Conditional GAN</h2>
+    <div class="explain">Translates images from one domain to another using paired data (e.g., edges to photos). Uses a U-Net Generator and PatchGAN Discriminator.</div>
+  </div>
+  <div class="panel" style="grid-column: span 2;">
+    <h2>U-Net Generator with Skip Connections</h2>
+    <canvas id="pix-vis-c" width="600" height="300"></canvas>
+  </div>
+</div>
+<div id="tab-cyclegan" class="tab-content pg">
+  <div class="panel">
+    <h2><span class="badge" style="background:#1a3258;color:var(--cycle)">CycleGAN</span> Unpaired Translation</h2>
+    <div class="explain">Translates between domains without paired examples. Uses Cycle-Consistency Loss: G(F(x)) ≈ x.</div>
+  </div>
+  <div class="panel" style="grid-column: span 2;">
+    <h2>Cycle Consistency Architecture</h2>
+    <canvas id="cycle-vis-c" width="600" height="300"></canvas>
+  </div>
+</div>
+
+
+
+<!-- DIFFUSION MODEL -->
+<div id="tab-diffusion" class="tab-content pg">
+  <div class="panel">
+    <h2><span class="badge" style="background:rgba(129,140,248,0.2);color:var(--diff)">Diffusion</span> Image Generation</h2>
+    <div class="explain">
+      <b>TL;DR:</b> Diffusion models (like Midjourney or DALL-E) learn to create images by slowly destroying data with noise, and then learning to reverse that exact process.
+    </div>
+    <div class="spacer"></div>
+    <h3>Step 1: Forward Process (Adding Noise)</h3>
+    <div class="explain">We take a clean image and gradually add Gaussian noise over T steps until it becomes pure static.</div>
+    <div class="spacer"></div>
+    <input type="range" id="diff-forward-slider" min="0" max="20" value="0" style="width:100%;">
+    <div class="viz-label" id="diff-forward-label">Noise Step: 0 (Clean Image)</div>
+  </div>
+  
+  <div class="panel">
+    <h2>Forward & Reverse Visualization</h2>
+    <div class="eq">q(x_t | x_{t-1}) = N(x_t; sqrt(1-B_t)x_{t-1}, B_t I)</div>
+    <div style="display:flex; justify-content:center; margin-top:20px;">
+      <canvas id="diff-canvas" width="256" height="256"></canvas>
+    </div>
+    <div class="spacer"></div>
+    <div id="diff-status" style="text-align:center; color:var(--diff); font-weight:600; margin-top:10px;">Idle</div>
+  </div>
+  
+  <div class="panel">
+    <h2>Step 2: Reverse Process (Denoising)</h2>
+    <div class="explain">
+      A neural network (usually a U-Net) is trained to predict the noise added at each step. By subtracting the predicted noise, we can start with pure static and generate a brand new image!
+    </div>
+    <div class="spacer"></div>
+    <button class="primary" id="diff-reverse-btn" style="width:100%; padding:12px;">Simulate Denoising (Generation)</button>
+    <div class="spacer"></div>
+    <div class="eq">p_theta(x_{t-1} | x_t) = N(x_{t-1}; mu_theta, Sigma_theta)</div>
+  </div>
+</div>
+
+<!-- MIXTURE OF EXPERTS (MoE) -->
+<div id="tab-moe" class="tab-content pg">
+  <div class="panel">
+    <h2><span class="badge" style="background:rgba(251,191,36,0.2);color:var(--moe)">MoE</span> Mixture of Experts</h2>
+    <div class="explain">
+      <b>TL;DR:</b> Instead of one giant network doing everything, MoE uses a "Router" to send different tokens to specialized sub-networks ("Experts"). This makes massive models like GPT-4 incredibly fast and efficient.
+    </div>
+    <div class="spacer"></div>
+    <h3>Input Sequence</h3>
+    <input type="text" id="moe-input" value="Translate the Python code to French" style="width:100%;">
+    <button class="primary" id="moe-process-btn" style="width:100%; padding:12px; margin-top:8px;">Route Tokens</button>
+  </div>
+  
+  <div class="panel" style="grid-column: span 2;">
+    <h2>Routing Visualization</h2>
+    <div class="eq">Expert_Outputs = sum( Router(x)_i * Expert_i(x) )</div>
+    <canvas id="moe-canvas" width="700" height="400"></canvas>
+    <div class="explain">
+      Watch how different words (tokens) are dynamically routed. Notice how programming words might go to a "Coding Expert" while languages go to a "Linguistics Expert". Only the top-K experts run, saving immense computational power.
+    </div>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════════════════════════
+//  MATH UTILITIES
+// ═══════════════════════════════════════════════════════════════════════════
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function xavier(rows,cols){const s=Math.sqrt(2/(rows+cols));return Float32Array.from({length:rows*cols},()=>randn()*s);}
+function zeros(n){return new Float32Array(n);}
+// y = W @ x,  W: rows×cols,  x: cols → y: rows
+function mv(W,x,rows,cols){const y=zeros(rows);for(let i=0;i<rows;i++){let s=0;for(let j=0;j<cols;j++)s+=W[i*cols+j]*x[j];y[i]=s;}return y;}
+// y = W^T @ x,  W: rows×cols,  x: rows → y: cols
+function mvT(W,x,rows,cols){const y=zeros(cols);for(let i=0;i<rows;i++)for(let j=0;j<cols;j++)y[j]+=W[i*cols+j]*x[i];return y;}
+// outer product: a (m) × b (n) → m×n
+function outer(a,b){const m=a.length,n=b.length,W=zeros(m*n);for(let i=0;i<m;i++)for(let j=0;j<n;j++)W[i*n+j]=a[i]*b[j];return W;}
+function vadd(a,b){return a.map((v,i)=>v+b[i]);}
+function vsub(a,b){return a.map((v,i)=>v-b[i]);}
+function vscale(a,s){return a.map(v=>v*s);}
+function vclip(a,lo,hi){return a.map(v=>Math.min(hi,Math.max(lo,v)));}
+function vmul(a,b){return a.map((v,i)=>v*b[i]);}
+function softmax(x){const m=Math.max(...x);const e=x.map(v=>Math.exp(v-m));const s=e.reduce((a,b)=>a+b,0);return e.map(v=>v/s);}
+function sig(x){return 1/(1+Math.exp(-x));}
+function tnh(x){return Math.tanh(x);}
+function relu(x){return Math.max(0,x);}
+function oneHot(i,n){const v=zeros(n);v[i]=1;return v;}
+// Adagrad update in-place: param -= lr * grad / sqrt(mem + eps)
+function adagrad(param,grad,mem,lr=0.1){for(let i=0;i<param.length;i++){mem[i]+=grad[i]*grad[i];param[i]-=lr*grad[i]/(Math.sqrt(mem[i])+1e-8);}}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  SHARED UTILITIES
+// ═══════════════════════════════════════════════════════════════════════════
+function extractVocab(text){return Array.from(new Set(text)).sort();}
+function buildMaps(chars){const c2i={},i2c={};chars.forEach((c,i)=>{c2i[c]=i;i2c[i]=c;});return{c2i,i2c};}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  RNN
+// ═══════════════════════════════════════════════════════════════════════════
+class RNN {
+  constructor(V,H=16,seqLen=25){
+    this.V=V;this.H=H;this.seqLen=seqLen;
+    this.Wxh=xavier(H,V); this.Whh=xavier(H,H);this.Why=xavier(V,H);
+    this.bh=zeros(H);this.by=zeros(V);
+    this.mWxh=zeros(H*V);this.mWhh=zeros(H*H);this.mWhy=zeros(V*H);
+    this.mbh=zeros(H);this.mby=zeros(V);
+    this.h=zeros(H);
+  }
+  reset(){this.h=zeros(this.H);}
+  forward(inputs,targets){
+    const{V,H,Wxh,Whh,Why,bh,by}=this;
+    const T=inputs.length;
+    const xs={},hs={[-1]:this.h.slice()},probs={};
+    let loss=0;
+    for(let t=0;t<T;t++){
+      xs[t]=oneHot(inputs[t],V);
+      const raw=vadd(vadd(mv(Wxh,xs[t],H,V),mv(Whh,hs[t-1],H,H)),bh);
+      hs[t]=raw.map(tnh);
+      const logits=vadd(mv(Why,hs[t],V,H),by);
+      probs[t]=softmax(Array.from(logits));
+      loss-=Math.log(Math.max(probs[t][targets[t]],1e-8));
+    }
+    this.h=hs[T-1];
+    return{loss,xs,hs,probs};
+  }
+  backward(inputs,targets,xs,hs,probs){
+    const{V,H,Wxh,Whh,Why}=this;const T=inputs.length;
+    const dWxh=zeros(H*V),dWhh=zeros(H*H),dWhy=zeros(V*H),dbh=zeros(H),dby=zeros(V);
+    let dhn=zeros(H);
+    for(let t=T-1;t>=0;t--){
+      const dy=probs[t].slice();dy[targets[t]]-=1;
+      const dW=outer(dy,hs[t]);for(let i=0;i<dWhy.length;i++)dWhy[i]+=dW[i];
+      for(let i=0;i<V;i++)dby[i]+=dy[i];
+      const dh=vadd(mvT(Why,dy,V,H),dhn);
+      const draw=dh.map((v,i)=>v*(1-hs[t][i]*hs[t][i]));
+      const dWxhT=outer(draw,xs[t]);for(let i=0;i<dWxh.length;i++)dWxh[i]+=dWxhT[i];
+      const dWhhT=outer(draw,hs[t-1]);for(let i=0;i<dWhh.length;i++)dWhh[i]+=dWhhT[i];
+      for(let i=0;i<H;i++)dbh[i]+=draw[i];
+      dhn=mvT(Whh,draw,H,H);
+    }
+    return{dWxh:vclip(dWxh,-5,5),dWhh:vclip(dWhh,-5,5),dWhy:vclip(dWhy,-5,5),dbh:vclip(dbh,-5,5),dby:vclip(dby,-5,5)};
+  }
+  step(inputs,targets,lr=0.1){
+    const{loss,xs,hs,probs}=this.forward(inputs,targets);
+    const g=this.backward(inputs,targets,xs,hs,probs);
+    adagrad(this.Wxh,g.dWxh,this.mWxh,lr);
+    adagrad(this.Whh,g.dWhh,this.mWhh,lr);
+    adagrad(this.Why,g.dWhy,this.mWhy,lr);
+    adagrad(this.bh,g.dbh,this.mbh,lr);
+    adagrad(this.by,g.dby,this.mby,lr);
+    return{loss,probs,hs};
+  }
+  generate(seedIdx,length,i2c){
+    let h=this.h.slice(),x=oneHot(seedIdx,this.V),out='';
+    for(let t=0;t<length;t++){
+      const raw=vadd(vadd(mv(this.Wxh,x,this.H,this.V),mv(this.Whh,h,this.H,this.H)),this.bh);
+      h=raw.map(tnh);
+      const logits=vadd(mv(this.Why,h,this.V,this.H),this.by);
+      const p=softmax(Array.from(logits));
+      const r=Math.random();let acc=0,idx=0;for(let i=0;i<p.length;i++){acc+=p[i];if(r<acc){idx=i;break;}}
+      out+=i2c[idx];x=oneHot(idx,this.V);
+    }
+    return out;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  LSTM
+// ═══════════════════════════════════════════════════════════════════════════
+class LSTM {
+  constructor(V,H=12,seqLen=25){
+    this.V=V;this.H=H;this.seqLen=seqLen;this.I=H+V;
+    const I=this.I;
+    this.Wf=xavier(H,I);this.Wi=xavier(H,I);this.Wg=xavier(H,I);this.Wo=xavier(H,I);
+    this.bf=zeros(H);this.bi=zeros(H);this.bg=zeros(H);this.bo=zeros(H);
+    this.Why=xavier(V,H);this.by=zeros(V);
+    this.mWf=zeros(H*I);this.mWi=zeros(H*I);this.mWg=zeros(H*I);this.mWo=zeros(H*I);
+    this.mbf=zeros(H);this.mbi=zeros(H);this.mbg=zeros(H);this.mbo=zeros(H);
+    this.mWhy=zeros(V*H);this.mby=zeros(V);
+    this.h=zeros(H);this.c=zeros(H);
+  }
+  reset(){this.h=zeros(this.H);this.c=zeros(this.H);}
+  _cell(x,h,c){
+    const{H,I,Wf,Wi,Wg,Wo,bf,bi,bg,bo}=this;
+    const inp=new Float32Array(I);inp.set(h);inp.set(x,H);
+    const f=vadd(mv(Wf,inp,H,I),bf).map(sig);
+    const i=vadd(mv(Wi,inp,H,I),bi).map(sig);
+    const g=vadd(mv(Wg,inp,H,I),bg).map(tnh);
+    const o=vadd(mv(Wo,inp,H,I),bo).map(sig);
+    const cn=vadd(vmul(f,c),vmul(i,g));
+    const hn=vmul(o,cn.map(tnh));
+    return{f,i,g,o,cn,hn,inp};
+  }
+  forward(inputs,targets){
+    const{V,H,Why,by}=this;const T=inputs.length;
+    const xs={},fs={},is={},gs={},os={},cs={[-1]:this.c.slice()},hs={[-1]:this.h.slice()},inps={},probs={};
+    let loss=0;
+    for(let t=0;t<T;t++){
+      xs[t]=oneHot(inputs[t],V);
+      const r=this._cell(xs[t],hs[t-1],cs[t-1]);
+      fs[t]=r.f;is[t]=r.i;gs[t]=r.g;os[t]=r.o;cs[t]=r.cn;hs[t]=r.hn;inps[t]=r.inp;
+      const logits=vadd(mv(Why,hs[t],V,H),by);
+      probs[t]=softmax(Array.from(logits));
+      loss-=Math.log(Math.max(probs[t][targets[t]],1e-8));
+    }
+    this.h=hs[T-1];this.c=cs[T-1];
+    return{loss,xs,fs,is,gs,os,cs,hs,inps,probs};
+  }
+  backward(inputs,targets,cache){
+    const{V,H,I,Wf,Wi,Wg,Wo,Why}=this;const T=inputs.length;
+    const{xs,fs,is,gs,os,cs,hs,inps,probs}=cache;
+    const dWf=zeros(H*I),dWi=zeros(H*I),dWg=zeros(H*I),dWo=zeros(H*I);
+    const dbf=zeros(H),dbi=zeros(H),dbg=zeros(H),dbo=zeros(H);
+    const dWhy=zeros(V*H),dby=zeros(V);
+    let dhn=zeros(H),dcn=zeros(H);
+    for(let t=T-1;t>=0;t--){
+      const dy=probs[t].slice();dy[targets[t]]-=1;
+      const dWhyT=outer(dy,hs[t]);for(let k=0;k<dWhy.length;k++)dWhy[k]+=dWhyT[k];
+      for(let k=0;k<V;k++)dby[k]+=dy[k];
+      const dh=vadd(mvT(Why,dy,V,H),dhn);
+      const tanhc=cs[t].map(tnh);
+      const dc=vadd(vmul(vmul(dh,os[t]),tanhc.map(v=>1-v*v)),dcn);
+      const do_=vmul(dh,tanhc).map((v,k)=>v*os[t][k]*(1-os[t][k]));
+      const df=vmul(dc,cs[t-1]??zeros(H)).map((v,k)=>v*fs[t][k]*(1-fs[t][k]));
+      const di=vmul(dc,gs[t]).map((v,k)=>v*is[t][k]*(1-is[t][k]));
+      const dg=vmul(dc,is[t]).map((v,k)=>v*(1-gs[t][k]*gs[t][k]));
+      dcn=vmul(dc,fs[t]);
+      const addOuter=(dW,d,inp)=>{const o2=outer(d,inp);for(let k=0;k<dW.length;k++)dW[k]+=o2[k];};
+      addOuter(dWf,df,inps[t]);addOuter(dWi,di,inps[t]);addOuter(dWg,dg,inps[t]);addOuter(dWo,do_,inps[t]);
+      for(let k=0;k<H;k++){dbf[k]+=df[k];dbi[k]+=di[k];dbg[k]+=dg[k];dbo[k]+=do_[k];}
+      const dinp=vadd(vadd(vadd(mvT(Wf,df,H,I),mvT(Wi,di,H,I)),mvT(Wg,dg,H,I)),mvT(Wo,do_,H,I));
+      dhn=dinp.slice(0,H);
+    }
+    const cl=v=>vclip(v,-5,5);
+    return{dWf:cl(dWf),dWi:cl(dWi),dWg:cl(dWg),dWo:cl(dWo),dbf:cl(dbf),dbi:cl(dbi),dbg:cl(dbg),dbo:cl(dbo),dWhy:cl(dWhy),dby:cl(dby)};
+  }
+  step(inputs,targets,lr=0.1){
+    const cache=this.forward(inputs,targets);
+    const g=this.backward(inputs,targets,cache);
+    adagrad(this.Wf,g.dWf,this.mWf,lr);adagrad(this.Wi,g.dWi,this.mWi,lr);
+    adagrad(this.Wg,g.dWg,this.mWg,lr);adagrad(this.Wo,g.dWo,this.mWo,lr);
+    adagrad(this.bf,g.dbf,this.mbf,lr);adagrad(this.bi,g.dbi,this.mbi,lr);
+    adagrad(this.bg,g.dbg,this.mbg,lr);adagrad(this.bo,g.dbo,this.mbo,lr);
+    adagrad(this.Why,g.dWhy,this.mWhy,lr);adagrad(this.by,g.dby,this.mby,lr);
+    return cache;
+  }
+  generate(seedIdx,length,i2c){
+    let h=this.h.slice(),c=this.c.slice(),x=oneHot(seedIdx,this.V),out='';
+    for(let t=0;t<length;t++){
+      const r=this._cell(x,h,c);h=r.hn;c=r.cn;
+      const logits=vadd(mv(this.Why,h,this.V,this.H),this.by);
+      const p=softmax(Array.from(logits));
+      const rnd=Math.random();let acc=0,idx=0;for(let i=0;i<p.length;i++){acc+=p[i];if(rnd<acc){idx=i;break;}}
+      out+=i2c[idx];x=oneHot(idx,this.V);
+    }
+    return out;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  CNN
+// ═══════════════════════════════════════════════════════════════════════════
+class CNN {
+  constructor(nClasses=4,nFilters=4,filterSize=3){
+    this.nC=nClasses;this.nF=nFilters;this.fS=filterSize;
+    this.inH=16;this.inW=16;
+    this.convH=this.inH-filterSize+1; // 14
+    this.convW=this.inW-filterSize+1;
+    this.poolH=Math.floor(this.convH/2); // 7
+    this.poolW=Math.floor(this.convW/2);
+    this.flatSize=nFilters*this.poolH*this.poolW; // 4*7*7=196
+    this.filters=Array.from({length:nFilters},()=>xavier(filterSize,filterSize));
+    this.fb=zeros(nFilters);
+    this.fc=xavier(nClasses,this.flatSize);
+    this.fcb=zeros(nClasses);
+    this.mFilters=Array.from({length:nFilters},()=>zeros(filterSize*filterSize));
+    this.mFb=zeros(nFilters);
+    this.mFc=zeros(nClasses*this.flatSize);
+    this.mFcb=zeros(nClasses);
+  }
+  conv(img){// img: 16×16 flat
+    const{nF,fS,convH,convW,inW,filters,fb}=this;
+    const out=[];
+    for(let f=0;f<nF;f++){
+      const map=zeros(convH*convW);
+      for(let i=0;i<convH;i++)for(let j=0;j<convW;j++){
+        let s=fb[f];
+        for(let di=0;di<fS;di++)for(let dj=0;dj<fS;dj++)
+          s+=filters[f][di*fS+dj]*img[(i+di)*inW+(j+dj)];
+        map[i*convW+j]=s;
+      }
+      out.push(map);
+    }
+    return out;
+  }
+  maxpool(maps){// maps: nF × convH×convW → nF × poolH×poolW + argmax indices
+    const{nF,convH,convW,poolH,poolW}=this;
+    const out=[],argmax=[];
+    for(let f=0;f<nF;f++){
+      const pm=zeros(poolH*poolW),am=new Int32Array(poolH*poolW);
+      for(let i=0;i<poolH;i++)for(let j=0;j<poolW;j++){
+        let best=-Infinity,bi=0;
+        for(let di=0;di<2;di++)for(let dj=0;dj<2;dj++){
+          const idx=(i*2+di)*convW+(j*2+dj);
+          if(maps[f][idx]>best){best=maps[f][idx];bi=idx;}
+        }
+        pm[i*poolW+j]=best;am[i*poolW+j]=bi;
+      }
+      out.push(pm);argmax.push(am);
+    }
+    return{out,argmax};
+  }
+  forward(img){
+    const convRaw=this.conv(img);
+    const convRelu=convRaw.map(m=>m.map(v=>Math.max(0,v)));
+    const{out:pooled,argmax}=this.maxpool(convRelu);
+    const flat=new Float32Array(this.flatSize);
+    for(let f=0;f<this.nF;f++)pooled[f].forEach((v,i)=>flat[f*this.poolH*this.poolW+i]=v);
+    const logits=vadd(mv(this.fc,flat,this.nC,this.flatSize),this.fcb);
+    const probs=softmax(Array.from(logits));
+    return{convRaw,convRelu,pooled,argmax,flat,logits,probs};
+  }
+  backward(img,target,cache,lr=0.01){
+    const{convRaw,convRelu,pooled,argmax,flat,probs}=cache;
+    const{nF,fS,convH,convW,poolH,poolW,inW,inH}=this;
+    // FC backward
+    const dy=probs.slice();dy[target]-=1;
+    const dFc=outer(dy,flat);const dFcb=dy.slice();
+    const dFlat=mvT(this.fc,dy,this.nC,this.flatSize);
+    // Unpool
+    const dPooled=Array.from({length:nF},(_,f)=>zeros(convH*convW));
+    for(let f=0;f<nF;f++){
+      const base=f*poolH*poolW;
+      for(let i=0;i<poolH*poolW;i++)dPooled[f][argmax[f][i]]+=dFlat[base+i];
+    }
+    // ReLU backward
+    const dConv=dPooled.map((dm,f)=>dm.map((v,i)=>convRaw[f][i]>0?v:0));
+    // Conv backward
+    const dFilters=Array.from({length:nF},()=>zeros(fS*fS));
+    const dFb=zeros(nF);
+    for(let f=0;f<nF;f++){
+      for(let i=0;i<convH;i++)for(let j=0;j<convW;j++){
+        const d=dConv[f][i*convW+j];dFb[f]+=d;
+        for(let di=0;di<fS;di++)for(let dj=0;dj<fS;dj++)
+          dFilters[f][di*fS+dj]+=d*img[(i+di)*inW+(j+dj)];
+      }
+    }
+    // Update
+    for(let f=0;f<nF;f++)adagrad(this.filters[f],vclip(dFilters[f],-5,5),this.mFilters[f],lr);
+    adagrad(this.fb,vclip(dFb,-5,5),this.mFb,lr);
+    adagrad(this.fc,vclip(Array.from(dFc),-5,5),this.mFc,lr);
+    adagrad(this.fcb,vclip(Array.from(dFcb),-5,5),this.mFcb,lr);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  VISUALIZATION
+// ═══════════════════════════════════════════════════════════════════════════
+function colFromVal(v,maxAbs){
+  const t=Math.max(-1,Math.min(1,v/(maxAbs||0.01)));
+  if(t>=0){const c=Math.round(255*(1-t));return`rgb(255,${c},${c})`;}
+  else{const c=Math.round(255*(1+t));return`rgb(${c},${c},255)`;}
+}
+function drawHeatmap(canvas,data,rows,cols){
+  const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+  const cw=W/cols,ch=H/rows;
+  let mx=0.01;for(const v of data)mx=Math.max(mx,Math.abs(v));
+  ctx.clearRect(0,0,W,H);
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+    ctx.fillStyle=colFromVal(data[i*cols+j],mx);
+    ctx.fillRect(j*cw,i*ch,cw,ch);
+  }
+}
+function drawBarH(canvas,data,color='#58a6ff',lo=-1,hi=1){
+  const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,n=data.length;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#21262d';ctx.fillRect(0,0,W,H);
+  const bh=H/n;const cx=W/2;
+  ctx.strokeStyle='#30363d';ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,H);ctx.stroke();
+  for(let i=0;i<n;i++){
+    const v=Math.max(lo,Math.min(hi,data[i]));
+    const norm=(v-lo)/(hi-lo);const bw=norm*W;
+    ctx.fillStyle=v>=0?color:'#f85149';
+    ctx.fillRect(0,i*bh+1,bw,bh-2);
+  }
+}
+function drawGateBar(canvas,data,color){
+  // data values 0..1 for sigmoid gates
+  const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,n=data.length;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#1a1f28';ctx.fillRect(0,0,W,H);
+  const bw=W/n;
+  for(let i=0;i<n;i++){
+    const v=Math.max(0,Math.min(1,data[i]));
+    ctx.fillStyle=color;ctx.globalAlpha=0.2+0.8*v;
+    ctx.fillRect(i*bw+1,1,bw-2,H-2);
+  }
+  ctx.globalAlpha=1;
+  // draw value labels for first few
+  ctx.fillStyle='#8b949e';ctx.font='9px monospace';
+  for(let i=0;i<Math.min(n,8);i++)
+    ctx.fillText(data[i].toFixed(2),i*bw+2,H-3);
+}
+function drawProbs(canvas,probs,vocab,top=10){
+  const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#161b22';ctx.fillRect(0,0,W,H);
+  const pairs=probs.map((p,i)=>({p,c:vocab[i]||'?'})).sort((a,b)=>b.p-a.p).slice(0,top);
+  const bh=H/pairs.length;
+  pairs.forEach(({p,c},i)=>{
+    const y=i*bh;const bw=p*(W-60);
+    ctx.fillStyle='#1f4e8f';ctx.fillRect(0,y+1,bw,bh-2);
+    ctx.fillStyle='#e6edf3';ctx.font=`${Math.min(bh-3,11)}px monospace`;
+    ctx.fillText(`'${c==' '?'SPC':c}' ${(p*100).toFixed(1)}%`,bw+4,y+bh-4);
+  });
+}
+function drawLoss(canvas,losses){
+  if(losses.length<2)return;
+  const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#161b22';ctx.fillRect(0,0,W,H);
+  const n=Math.min(losses.length,300);const start=losses.length-n;
+  const mn=Math.min(...losses.slice(start)),mx=Math.max(...losses.slice(start));
+  const range=mx-mn||1;
+  ctx.strokeStyle='#f0883e';ctx.lineWidth=1.5;ctx.beginPath();
+  for(let i=0;i<n;i++){
+    const x=i/(n-1)*W,y=H-(losses[start+i]-mn)/range*(H-4)-2;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  ctx.fillStyle='#8b949e';ctx.font='10px monospace';
+  ctx.fillText(mn.toFixed(2),2,H-2);ctx.fillText(mx.toFixed(2),2,10);
+}
+function drawPixelGrid(canvas,pixels,H,W,scale){
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(let i=0;i<H;i++)for(let j=0;j<W;j++){
+    const v=pixels[i*W+j];
+    ctx.fillStyle=v>0.5?'#e6edf3':'#0d1117';
+    ctx.fillRect(j*scale,i*scale,scale,scale);
+    if(scale>=8){ctx.strokeStyle='#21262d';ctx.strokeRect(j*scale,i*scale,scale,scale);}
+  }
+}
+function drawFeatureMap(canvas,data,H,W){
+  const ctx=canvas.getContext('2d'),cW=canvas.width,cH=canvas.height;
+  const sx=cW/W,sy=cH/H;
+  let mx=0.01;for(const v of data)mx=Math.max(mx,Math.abs(v));
+  ctx.clearRect(0,0,cW,cH);
+  for(let i=0;i<H;i++)for(let j=0;j<W;j++){
+    const v=data[i*W+j]/mx;
+    const c=v>=0?`rgba(63,185,80,${0.1+0.9*v})`:`rgba(88,166,255,${0.1-0.9*v})`;
+    ctx.fillStyle=c;ctx.fillRect(j*sx,i*sy,sx,sy);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  RNN UI STATE
+// ═══════════════════════════════════════════════════════════════════════════
+let rnn=null,rnnVocab=[],rnnC2I={},rnnI2C={},rnnData=[],rnnCursor=0;
+let rnnLosses=[],rnnSteps=0,rnnSmooth=0,rnnAutoTimer=null;
+const SEQ=25;
+
+function rnnSetCorpus(){
+  const text=document.getElementById('rnn-corpus').value;
+  if(!text){alert('Enter some training text first.');return;}
+  rnnVocab=extractVocab(text);
+  const maps=buildMaps(rnnVocab);rnnC2I=maps.c2i;rnnI2C=maps.i2c;
+  rnnData=text.split('').map(c=>rnnC2I[c]).filter(v=>v!==undefined);
+  rnn=new RNN(rnnVocab.length,16,SEQ);
+  rnnCursor=0;rnnLosses=[];rnnSteps=0;rnnSmooth=0;
+  document.getElementById('rnn-vocab-display').innerHTML=`Vocab (${rnnVocab.length} chars):<br><b>${rnnVocab.map(c=>c=='\n'?'↵':c===' '?'⎵':c).join(' ')}</b>`;
+  rnnUpdateViz(null,null);
+  document.getElementById('rnn-loss-val').textContent='Set!';
+  document.getElementById('rnn-generated').textContent='Corpus loaded. Start training!';
+}
+function rnnDoSteps(n){
+  if(!rnn){alert('Set corpus first.');return;}
+  for(let i=0;i<n;i++){
+    if(rnnCursor+SEQ+1>=rnnData.length){rnnCursor=0;rnn.reset();}
+    const inp=rnnData.slice(rnnCursor,rnnCursor+SEQ);
+    const tar=rnnData.slice(rnnCursor+1,rnnCursor+SEQ+1);
+    const{loss,probs,hs}=rnn.step(inp,tar,0.1);
+    rnnSmooth=rnnSmooth===0?loss:0.99*rnnSmooth+0.01*loss;
+    rnnLosses.push(rnnSmooth);rnnSteps++;rnnCursor+=SEQ;
+    if(i===n-1)rnnUpdateViz(probs,hs);
+  }
+}
+function rnnUpdateViz(probs,hs){
+  if(!rnn)return;
+  drawHeatmap(document.getElementById('rnn-wxh-c'),rnn.Wxh,rnn.H,rnn.V);
+  drawHeatmap(document.getElementById('rnn-whh-c'),rnn.Whh,rnn.H,rnn.H);
+  drawHeatmap(document.getElementById('rnn-why-c'),rnn.Why,Math.min(rnn.V,32),rnn.H);
+  drawBarH(document.getElementById('rnn-hidden-c'),rnn.h,'#58a6ff',-1,1);
+  if(probs&&rnnVocab.length>0){
+    const lastProbs=probs[Object.keys(probs).length-1];
+    drawProbs(document.getElementById('rnn-output-c'),lastProbs,rnnVocab,10);
+    const predIdx=lastProbs.indexOf(Math.max(...lastProbs));
+    document.getElementById('rnn-pred-char').textContent=`'${rnnI2C[predIdx]}'`;
+    const expls=['Computing h_t = tanh(Wxh·x + Whh·h_prev + bh)','Applying softmax to logits y = Why·h + by','Gradient flows back through time (BPTT)','Adagrad updates all weights to reduce loss'];
+    document.getElementById('rnn-explain').textContent=expls[rnnSteps%expls.length];
+  }
+  if(rnnLosses.length>0){
+    document.getElementById('rnn-loss-val').textContent=rnnSmooth.toFixed(3);
+    document.getElementById('rnn-step-val').textContent=`Steps: ${rnnSteps}`;
+    drawLoss(document.getElementById('rnn-loss-c'),rnnLosses);
+  }
+}
+// Input one-hot preview (just show first 32 chars)
+function rnnDrawInput(){
+  if(!rnn)return;
+  const c=document.getElementById('rnn-input-c');
+  const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+  const n=Math.min(rnn.V,32);const bw=c.width/n;
+  ctx.fillStyle='#21262d';ctx.fillRect(0,0,c.width,c.height);
+  if(rnnData.length>0){
+    const idx=rnnData[rnnCursor%rnnData.length];
+    if(idx<n){ctx.fillStyle='#f0883e';ctx.fillRect(idx*bw,0,bw,c.height);}
+    ctx.fillStyle='#8b949e';ctx.font='9px monospace';
+    rnnVocab.slice(0,n).forEach((ch,i)=>{ctx.fillText(ch===' '?'·':ch=='\n'?'↵':ch,i*bw+2,c.height-2);});
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  LSTM UI STATE
+// ═══════════════════════════════════════════════════════════════════════════
+let lstm=null,lstmVocab=[],lstmC2I={},lstmI2C={},lstmData=[],lstmCursor=0;
+let lstmLosses=[],lstmSteps=0,lstmSmooth=0,lstmAutoTimer=null;
+
+function lstmSetCorpus(){
+  const text=document.getElementById('lstm-corpus').value;
+  if(!text){alert('Enter some training text first.');return;}
+  lstmVocab=extractVocab(text);
+  const maps=buildMaps(lstmVocab);lstmC2I=maps.c2i;lstmI2C=maps.i2c;
+  lstmData=text.split('').map(c=>lstmC2I[c]).filter(v=>v!==undefined);
+  lstm=new LSTM(lstmVocab.length,12,SEQ);
+  lstmCursor=0;lstmLosses=[];lstmSteps=0;lstmSmooth=0;
+  document.getElementById('lstm-vocab-display').innerHTML=`Vocab (${lstmVocab.length} chars):<br><b>${lstmVocab.map(c=>c=='\n'?'↵':c===' '?'⎵':c).join(' ')}</b>`;
+  lstmUpdateViz(null);
+  document.getElementById('lstm-loss-val').textContent='Set!';
+  document.getElementById('lstm-generated').textContent='Corpus loaded. Start training!';
+}
+function lstmDoSteps(n){
+  if(!lstm){alert('Set corpus first.');return;}
+  let cache=null;
+  for(let i=0;i<n;i++){
+    if(lstmCursor+SEQ+1>=lstmData.length){lstmCursor=0;lstm.reset();}
+    const inp=lstmData.slice(lstmCursor,lstmCursor+SEQ);
+    const tar=lstmData.slice(lstmCursor+1,lstmCursor+SEQ+1);
+    cache=lstm.step(inp,tar,0.1);
+    lstmSmooth=lstmSmooth===0?cache.loss:0.99*lstmSmooth+0.01*cache.loss;
+    lstmLosses.push(lstmSmooth);lstmSteps++;lstmCursor+=SEQ;
+  }
+  lstmUpdateViz(cache);
+}
+function lstmUpdateViz(cache){
+  if(!lstm)return;
+  if(cache){
+    const t=Object.keys(cache.fs).length-1;
+    drawGateBar(document.getElementById('lstm-f-c'),cache.fs[t],'#f85149');
+    drawGateBar(document.getElementById('lstm-i-c'),cache.is[t],'#3fb950');
+    drawBarH(document.getElementById('lstm-g-c'),cache.gs[t],'#58a6ff',-1,1);
+    drawGateBar(document.getElementById('lstm-o-c'),cache.os[t],'#f0883e');
+    drawBarH(document.getElementById('lstm-cell-c'),lstm.c,'#bc8cff',-2,2);
+    drawBarH(document.getElementById('lstm-hidden-c'),lstm.h,'#58a6ff',-1,1);
+    const lastProbs=cache.probs[t];
+    drawProbs(document.getElementById('lstm-output-c'),lastProbs,lstmVocab,8);
+    const predIdx=lastProbs.indexOf(Math.max(...lastProbs));
+    document.getElementById('lstm-pred-char').textContent=`'${lstmI2C[predIdx]}'`;
+    const fAvg=(cache.fs[t].reduce((a,b)=>a+b,0)/lstm.H*100).toFixed(0);
+    const iAvg=(cache.is[t].reduce((a,b)=>a+b,0)/lstm.H*100).toFixed(0);
+    document.getElementById('lstm-explain').innerHTML=
+      `<b>Forget gate:</b> avg ${fAvg}% of cell kept<br><b>Input gate:</b> avg ${iAvg}% new info written<br><b>Cell state:</b> long-term memory preserved<br><b>Hidden:</b> filtered output for prediction`;
+  }
+  drawHeatmap(document.getElementById('lstm-wf-c'),lstm.Wf,lstm.H,Math.min(lstm.I,32));
+  drawHeatmap(document.getElementById('lstm-wi-c'),lstm.Wi,lstm.H,Math.min(lstm.I,32));
+  if(lstmLosses.length>0){
+    document.getElementById('lstm-loss-val').textContent=lstmSmooth.toFixed(3);
+    document.getElementById('lstm-step-val').textContent=`Steps: ${lstmSteps}`;
+    drawLoss(document.getElementById('lstm-loss-c'),lstmLosses);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  CNN UI STATE
+// ═══════════════════════════════════════════════════════════════════════════
+let cnn=null,cnnDataset=[],cnnLosses=[],cnnSteps=0,cnnAutoTimer=null;
+let cnnSelectedClass=0;
+const CNN_H=16,CNN_W=16,CELL=16; // 16×16 pixels each 16px = 256px canvas
+let drawPixels=new Float32Array(CNN_H*CNN_W);
+let isDrawing=false;
+
+function initCNNFiltersViz(){
+  const fv=document.getElementById('cnn-filters-vis');
+  fv.innerHTML='';
+  for(let f=0;f<4;f++){
+    const div=document.createElement('div');div.className='fmap-item';
+    const c=document.createElement('canvas');c.width=45;c.height=45;c.id=`cnn-flt-${f}`;
+    div.appendChild(c);const l=document.createElement('div');l.className='fmap-label';l.textContent=`F${f}`;div.appendChild(l);fv.appendChild(div);
+  }
+  const cv=document.getElementById('cnn-conv-vis');cv.innerHTML='';
+  for(let f=0;f<4;f++){
+    const div=document.createElement('div');div.className='fmap-item';
+    const c=document.createElement('canvas');c.width=70;c.height=70;c.id=`cnn-conv-${f}`;
+    div.appendChild(c);const l=document.createElement('div');l.className='fmap-label';l.textContent=`Conv${f}+ReLU`;div.appendChild(l);cv.appendChild(div);
+  }
+  const pv=document.getElementById('cnn-pool-vis');pv.innerHTML='';
+  for(let f=0;f<4;f++){
+    const div=document.createElement('div');div.className='fmap-item';
+    const c=document.createElement('canvas');c.width=49;c.height=49;c.id=`cnn-pool-${f}`;
+    div.appendChild(c);const l=document.createElement('div');l.className='fmap-label';l.textContent=`Pool${f}`;div.appendChild(l);pv.appendChild(div);
+  }
+}
+function cnnUpdateLayerViz(cache){
+  if(!cnn||!cache)return;
+  // Draw input
+  drawPixelGrid(document.getElementById('cnn-input-vis'),drawPixels,CNN_H,CNN_W,7);
+  // Draw filters (3×3 each)
+  for(let f=0;f<cnn.nF;f++){
+    const c=document.getElementById(`cnn-flt-${f}`);if(!c)continue;
+    drawHeatmap(c,cnn.filters[f],cnn.fS,cnn.fS);
+  }
+  // Draw conv feature maps (14×14)
+  for(let f=0;f<cnn.nF;f++){
+    const c=document.getElementById(`cnn-conv-${f}`);if(!c)continue;
+    drawFeatureMap(c,cache.convRelu[f],cnn.convH,cnn.convW);
+  }
+  // Draw pool maps (7×7)
+  for(let f=0;f<cnn.nF;f++){
+    const c=document.getElementById(`cnn-pool-${f}`);if(!c)continue;
+    drawFeatureMap(c,cache.pooled[f],cnn.poolH,cnn.poolW);
+  }
+  // FC weights heatmap
+  const fcC=document.getElementById('cnn-fc-vis');
+  drawHeatmap(fcC,cnn.fc,cnn.nC,Math.min(cnn.flatSize,98));
+  // Explanation
+  const predIdx=cache.probs.indexOf(Math.max(...cache.probs));
+  const names=getClassNames();
+  document.getElementById('cnn-explain').innerHTML=
+    `Conv filters detect <b>local patterns</b> (edges, corners) in the 16×16 input.<br>
+     MaxPool reduces 14×14 → 7×7, keeping the strongest activations.<br>
+     FC layer combines all 196 features → predicts class <b>"${names[predIdx]}"</b> with ${(cache.probs[predIdx]*100).toFixed(1)}% confidence.`;
+}
+function getClassNames(){
+  return[document.getElementById('cls0-name').value||'Class 0',
+         document.getElementById('cls1-name').value||'Class 1',
+         document.getElementById('cls2-name').value||'Class 2',
+         document.getElementById('cls3-name').value||'Class 3'];
+}
+function cnnReset(){
+  cnn=new CNN(4,4,3);
+  cnnLosses=[];cnnSteps=0;
+  document.getElementById('cnn-loss-val').textContent='—';
+  document.getElementById('cnn-acc-val').textContent='Accuracy: —';
+  initCNNFiltersViz();
+  cnnRunForwardViz();
+}
+function cnnRunForwardViz(){
+  if(!cnn)return;
+  const cache=cnn.forward(drawPixels);
+  cnnUpdateLayerViz(cache);
+}
+function cnnDoSteps(n){
+  if(!cnn){alert('Click Reset to init CNN first.');return;}
+  if(cnnDataset.length===0){alert('Add at least 1 drawing to the dataset first.');return;}
+  let lastCache=null;
+  const lr=Math.pow(10,parseFloat(document.getElementById('cnn-lr').value));
+  for(let i=0;i<n;i++){
+    const ex=cnnDataset[cnnSteps%cnnDataset.length];
+    const cache=cnn.forward(ex.img);
+    const loss=-Math.log(Math.max(cache.probs[ex.cls],1e-8));
+    cnn.backward(ex.img,ex.cls,cache,lr);
+    cnnLosses.push(loss);cnnSteps++;
+    if(i===n-1)lastCache=cache;
+  }
+  if(lastCache)cnnRunForwardViz();
+  const loss=cnnLosses.slice(-20).reduce((a,b)=>a+b,0)/Math.min(cnnLosses.length,20);
+  document.getElementById('cnn-loss-val').textContent=loss.toFixed(3);
+  document.getElementById('cnn-step-val').textContent=`Steps: ${cnnSteps}`;
+  // accuracy
+  let correct=0;
+  for(const ex of cnnDataset){
+    const{probs}=cnn.forward(ex.img);
+    if(probs.indexOf(Math.max(...probs))===ex.cls)correct++;
+  }
+  document.getElementById('cnn-acc-val').textContent=`Accuracy: ${(correct/cnnDataset.length*100).toFixed(0)}% (${correct}/${cnnDataset.length})`;
+  drawLoss(document.getElementById('cnn-loss-c'),cnnLosses);
+}
+function cnnDoEpoch(){
+  if(!cnn||cnnDataset.length===0)return;
+  const lr=Math.pow(10,parseFloat(document.getElementById('cnn-lr').value));
+  // Shuffle dataset
+  const indices=Array.from({length:cnnDataset.length},(_,i)=>i).sort(()=>Math.random()-0.5);
+  for(const i of indices){
+    const ex=cnnDataset[i];
+    const cache=cnn.forward(ex.img);
+    const loss=-Math.log(Math.max(cache.probs[ex.cls],1e-8));
+    cnn.backward(ex.img,ex.cls,cache,lr);
+    cnnLosses.push(loss);cnnSteps++;
+  }
+  cnnRunForwardViz();
+  const loss=cnnLosses.slice(-cnnDataset.length).reduce((a,b)=>a+b,0)/cnnDataset.length;
+  document.getElementById('cnn-loss-val').textContent=loss.toFixed(3);
+  document.getElementById('cnn-step-val').textContent=`Steps: ${cnnSteps}`;
+  let correct=0;
+  for(const ex of cnnDataset){const{probs}=cnn.forward(ex.img);if(probs.indexOf(Math.max(...probs))===ex.cls)correct++;}
+  document.getElementById('cnn-acc-val').textContent=`Accuracy: ${(correct/cnnDataset.length*100).toFixed(0)}% (${correct}/${cnnDataset.length})`;
+  drawLoss(document.getElementById('cnn-loss-c'),cnnLosses);
+}
+function addToDataset(){
+  if(drawPixels.every(v=>v===0)){alert('Draw something first!');return;}
+  const img=drawPixels.slice();
+  const cls=cnnSelectedClass;
+  cnnDataset.push({img,cls});
+  refreshGallery();
+  document.getElementById('cnn-ds-count').textContent=`${cnnDataset.length} examples`;
+}
+function refreshGallery(){
+  const g=document.getElementById('dataset-gallery');g.innerHTML='';
+  const clsCols=['#f85149','#58a6ff','#3fb950','#bc8cff'];
+  cnnDataset.forEach((ex,idx)=>{
+    const wrap=document.createElement('div');wrap.className=`ds-item cls${ex.cls}`;
+    const c=document.createElement('canvas');c.width=40;c.height=40;
+    drawPixelGrid(c,ex.img,CNN_H,CNN_W,2.5);
+    const rm=document.createElement('button');rm.className='rm';rm.textContent='×';
+    rm.onclick=()=>{cnnDataset.splice(idx,1);refreshGallery();document.getElementById('cnn-ds-count').textContent=`${cnnDataset.length} examples`;};
+    wrap.appendChild(c);wrap.appendChild(rm);g.appendChild(wrap);
+  });
+}
+function cnnClassify(){
+  if(!cnn){alert('Reset to init CNN first.');return;}
+  const cache=cnn.forward(drawPixels);
+  const names=getClassNames();
+  const predIdx=cache.probs.indexOf(Math.max(...cache.probs));
+  const box=document.getElementById('cnn-classify-result');box.style.display='block';
+  document.getElementById('cnn-pred-label').textContent=`"${names[predIdx]}" (${(cache.probs[predIdx]*100).toFixed(1)}%)`;
+  // Draw prob bars
+  const pc=document.getElementById('cnn-prob-c');
+  const ctx=pc.getContext('2d'),W=pc.width,H=pc.height;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#161b22';ctx.fillRect(0,0,W,H);
+  const bh=H/4;const clsCols=['#f85149','#58a6ff','#3fb950','#bc8cff'];
+  cache.probs.forEach((p,i)=>{
+    const y=i*bh;ctx.fillStyle=clsCols[i];ctx.fillRect(0,y+2,p*(W-80),bh-4);
+    ctx.fillStyle='#e6edf3';ctx.font='10px monospace';
+    ctx.fillText(`${names[i]}: ${(p*100).toFixed(1)}%`,p*(W-80)+4,y+bh-4);
+  });
+  cnnUpdateLayerViz(cache);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  DRAW CANVAS
+// ═══════════════════════════════════════════════════════════════════════════
+function initDrawCanvas(){
+  const c=document.getElementById('cnn-draw-canvas');
+  const ctx=c.getContext('2d');
+  function getCell(e){
+    const rect=c.getBoundingClientRect();
+    const scaleX=c.width/rect.width,scaleY=c.height/rect.height;
+    const x=Math.floor((e.clientX-rect.left)*scaleX/CELL);
+    const y=Math.floor((e.clientY-rect.top)*scaleY/CELL);
+    return{x,y};
+  }
+  function paint(e,val){
+    e.preventDefault();
+    const{x,y}=getCell(e);
+    if(x<0||x>=CNN_W||y<0||y>=CNN_H)return;
+    drawPixels[y*CNN_W+x]=val;
+    redrawCanvas();
+    if(cnn)cnnRunForwardViz();
+  }
+  c.addEventListener('mousedown',e=>{isDrawing=true;paint(e,e.button===2?0:1);});
+  c.addEventListener('mousemove',e=>{if(isDrawing)paint(e,e.button===2?0:1);});
+  c.addEventListener('mouseup',()=>isDrawing=false);
+  c.addEventListener('contextmenu',e=>{e.preventDefault();paint(e,0);});
+  c.addEventListener('touchstart',e=>{isDrawing=true;paint(e.touches[0],1);});
+  c.addEventListener('touchmove',e=>{e.preventDefault();paint(e.touches[0],1);},{passive:false});
+  c.addEventListener('touchend',()=>isDrawing=false);
+  redrawCanvas();
+}
+function redrawCanvas(){
+  const c=document.getElementById('cnn-draw-canvas');
+  drawPixelGrid(c,drawPixels,CNN_H,CNN_W,CELL);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+
+function drawHeatmapAdv(canvas,data,rows,cols,mx=null){
+  const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+  const cw=W/cols,ch=H/rows;
+  if(mx===null){mx=0.01;for(const v of data)mx=Math.max(mx,Math.abs(v));}
+  ctx.clearRect(0,0,W,H);
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+    ctx.fillStyle=colFromVal(data[i*cols+j],mx);
+    ctx.fillRect(j*cw,i*ch,cw+1,ch+1);
+  }
+}
+//  TRANSFORMER SIMULATOR (Self-Attention)
+// ═══════════════════════════════════════════════════════════════════════════
+function runTransformer(){
+  const text = document.getElementById('trans-input').value || "AI is powerful";
+  const words = text.split(' ');
+  const n = words.length;
+  const d_k = 8; // Embedding dimension
+  
+  // Random embeddings
+  const emb = Array.from({length:n}, ()=>Array.from({length:d_k}, ()=>randn()));
+  const Wq = Array.from({length:d_k*d_k}, ()=>randn()*0.5);
+  const Wk = Array.from({length:d_k*d_k}, ()=>randn()*0.5);
+  const Wv = Array.from({length:d_k*d_k}, ()=>randn()*0.5);
+
+  const Q = zeros(n*d_k), K = zeros(n*d_k), V = zeros(n*d_k);
+  for(let i=0;i<n;i++){
+    for(let j=0;j<d_k;j++){
+      Q[i*d_k+j] = randn()*0.8; K[i*d_k+j] = randn()*0.8; V[i*d_k+j] = randn()*0.8;
+    }
+  }
+
+  // Attention Scores Q * K^T
+  const scores = zeros(n*n);
+  for(let i=0;i<n;i++){
+    for(let j=0;j<n;j++){
+      let s = 0;
+      for(let k=0;k<d_k;k++) s += Q[i*d_k+k] * K[j*d_k+k];
+      scores[i*n+j] = s / Math.sqrt(d_k);
+    }
+  }
+
+  // Softmax
+  const att = zeros(n*n);
+  for(let i=0;i<n;i++){
+    let max = -Infinity; for(let j=0;j<n;j++) max = Math.max(max, scores[i*n+j]);
+    let sum = 0;
+    for(let j=0;j<n;j++){
+      att[i*n+j] = Math.exp(scores[i*n+j] - max);
+      sum += att[i*n+j];
+    }
+    for(let j=0;j<n;j++) att[i*n+j] /= sum;
+  }
+
+  drawHeatmapAdv(document.getElementById('trans-q-c'), Q, n, d_k);
+  drawHeatmapAdv(document.getElementById('trans-k-c'), K, n, d_k);
+  drawHeatmapAdv(document.getElementById('trans-v-c'), V, n, d_k);
+  drawHeatmapAdv(document.getElementById('trans-score-c'), scores, n, n);
+  
+  // Heatmap rendering with words
+  const hc = document.getElementById('trans-heat-c');
+  const ctx = hc.getContext('2d');
+  ctx.clearRect(0,0,hc.width,hc.height);
+  const cw = (hc.width-40)/n, ch = (hc.height-40)/n;
+  for(let i=0;i<n;i++){
+    for(let j=0;j<n;j++){
+      const val = att[i*n+j];
+      ctx.fillStyle = `rgba(63,185,80,${val})`;
+      ctx.fillRect(40+j*cw, 40+i*ch, cw-1, ch-1);
+    }
+    ctx.fillStyle='#e6edf3'; ctx.font='10px monospace';
+    ctx.fillText(words[i].substring(0,5), 2, 40+i*ch+ch/2);
+    ctx.fillText(words[i].substring(0,5), 40+i*cw, 20);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  STYLEGAN SIMULATOR (AdaIN)
+// ═══════════════════════════════════════════════════════════════════════════
+function runStyleGAN(){
+  const z1 = parseFloat(document.getElementById('sg-z1').value);
+  const z2 = parseFloat(document.getElementById('sg-z2').value);
+  const z3 = parseFloat(document.getElementById('sg-z3').value);
+  
+  // Mapping network z -> w (simulated)
+  const w = zeros(32);
+  for(let i=0;i<32;i++) w[i] = Math.sin(i*z1) + Math.cos(i*z2) + randn()*0.1*z3;
+  drawHeatmapAdv(document.getElementById('sg-w-c'), w, 1, 32);
+
+  // AdaIN Styles
+  const y_s = zeros(16), y_b = zeros(16);
+  for(let i=0;i<16;i++){ y_s[i] = w[i]*1.5; y_b[i] = w[16+i]*0.5; }
+  
+  const ac = document.getElementById('sg-adain-c');
+  drawHeatmapAdv(ac, y_s, 1, 16);
+  
+  // Generate output map
+  const outc = document.getElementById('sg-out-c');
+  const ctx = outc.getContext('2d');
+  const res = 16;
+  const cw = outc.width/res, ch = outc.height/res;
+  for(let i=0;i<res;i++){
+    for(let j=0;j<res;j++){
+      const base = Math.sin(i/2) * Math.cos(j/2); // Base content
+      const styleIdx = (i+j)%16;
+      const val = base * (1 + y_s[styleIdx]) + y_b[styleIdx];
+      
+      const r = Math.floor(128 + 127 * Math.sin(val + z1*3));
+      const g = Math.floor(128 + 127 * Math.cos(val + z2*3));
+      const b = Math.floor(128 + 127 * Math.sin(val*2 + z3*3));
+      
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(j*cw, i*ch, cw+1, ch+1);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  GAN TOY TRAINING LOOP
+// ═══════════════════════════════════════════════════════════════════════════
+let ganReal = Array.from({length:100}, ()=>randn()*0.5 + 2.0); // Gaussian mean 2.0
+let ganFake = Array.from({length:100}, ()=>randn()); // Init at mean 0.0
+let ganEpoch = 0;
+let ganAutoTimer = null;
+
+function renderGAN(){
+  // Render Real Dist
+  const rc = document.getElementById('gan-real-c');
+  const rctx = rc.getContext('2d'); rctx.clearRect(0,0,rc.width,rc.height);
+  rctx.fillStyle='#3fb950';
+  ganReal.forEach(v => { rctx.fillRect((v+4)/8 * rc.width, rc.height/2-10, 4, 20); });
+
+  // Render Overlap Dist
+  const dc = document.getElementById('gan-dist-c');
+  const dctx = dc.getContext('2d'); dctx.clearRect(0,0,dc.width,dc.height);
+  dctx.globalAlpha = 0.5;
+  dctx.fillStyle='#3fb950'; // Real
+  ganReal.forEach(v => { dctx.beginPath(); dctx.arc((v+4)/8 * dc.width, dc.height/2, 10, 0, Math.PI*2); dctx.fill(); });
+  dctx.fillStyle='#f85149'; // Fake
+  ganFake.forEach(v => { dctx.beginPath(); dctx.arc((v+4)/8 * dc.width, dc.height/2, 10, 0, Math.PI*2); dctx.fill(); });
+  dctx.globalAlpha = 1.0;
+  
+  // Dummy network heatmaps
+  drawHeatmapAdv(document.getElementById('gan-gen-c'), Array.from({length:64},()=>randn()), 4, 16);
+  drawHeatmapAdv(document.getElementById('gan-disc-c'), Array.from({length:64},()=>randn()), 4, 16);
+}
+
+function stepGAN(){
+  ganEpoch++;
+  document.getElementById('gan-steps').textContent = `Epochs: ${ganEpoch}`;
+  // Simulated training dynamics
+  const targetMean = 2.0;
+  const currentMean = ganFake.reduce((a,b)=>a+b,0)/ganFake.length;
+  const shift = (targetMean - currentMean) * 0.05; // G learns to move towards Real
+  
+  for(let i=0;i<ganFake.length;i++){
+    ganFake[i] += shift + (randn() * 0.02); // Add shift and some noise
+  }
+  
+  // Fake losses converging
+  const dLoss = Math.max(0.1, 0.7 - (ganEpoch*0.005) + randn()*0.05);
+  const gLoss = Math.max(0.1, 1.2 - (ganEpoch*0.01) + randn()*0.05);
+  
+  document.getElementById('gan-loss-d').textContent = `D Loss: ${dLoss.toFixed(3)}`;
+  document.getElementById('gan-loss-g').textContent = `G Loss: ${gLoss.toFixed(3)}`;
+  
+  renderGAN();
+
+  // Diffusion
+  document.getElementById('diff-forward-slider').addEventListener('input', (e)=>applyNoiseStep(e.target.value));
+  document.getElementById('diff-reverse-btn').onclick = runReverseDiffusion;
+  
+  // MoE
+  document.getElementById('moe-process-btn').onclick = runMoE;
+
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  DIFFUSION SIMULATOR
+// ═══════════════════════════════════════════════════════════════════════════
+let diffCleanImg = null;
+let diffCurrentImg = null;
+let diffTimer = null;
+
+function initDiffusion(){
+  const c = document.getElementById('diff-canvas');
+  const ctx = c.getContext('2d');
+  
+  // Create a synthetic "clean" image (a simple smiley or pattern)
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(0,0,256,256);
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(128, 128, 80, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath(); ctx.arc(96, 100, 15, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(160, 100, 15, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(128, 140, 40, 0, Math.PI); ctx.stroke();
+  ctx.lineWidth = 8; ctx.stroke();
+  
+  diffCleanImg = ctx.getImageData(0,0,256,256);
+  diffCurrentImg = ctx.getImageData(0,0,256,256);
+}
+
+function applyNoiseStep(step){
+  if(!diffCleanImg) initDiffusion();
+  const c = document.getElementById('diff-canvas');
+  const ctx = c.getContext('2d');
+  const imgData = new ImageData(256, 256);
+  
+  // Noise schedule
+  const noiseLevel = step / 20; 
+  
+  for(let i=0; i<diffCleanImg.data.length; i+=4){
+    // Add gaussian noise relative to step
+    const noise = (Math.random() - 0.5) * 500 * noiseLevel;
+    imgData.data[i] = Math.min(255, Math.max(0, diffCleanImg.data[i] * (1-noiseLevel) + noise + 128*noiseLevel));
+    imgData.data[i+1] = Math.min(255, Math.max(0, diffCleanImg.data[i+1] * (1-noiseLevel) + noise + 128*noiseLevel));
+    imgData.data[i+2] = Math.min(255, Math.max(0, diffCleanImg.data[i+2] * (1-noiseLevel) + noise + 128*noiseLevel));
+    imgData.data[i+3] = 255;
+  }
+  ctx.putImageData(imgData, 0, 0);
+  document.getElementById('diff-forward-label').textContent = `Noise Step: ${step} ${step===20? '(Pure Noise)':''}`;
+  document.getElementById('diff-status').textContent = `Forward Process: Adding Noise`;
+}
+
+function runReverseDiffusion(){
+  const slider = document.getElementById('diff-forward-slider');
+  slider.value = 20; applyNoiseStep(20);
+  let step = 20;
+  if(diffTimer) clearInterval(diffTimer);
+  document.getElementById('diff-status').textContent = `Reverse Process: U-Net Denoising...`;
+  
+  diffTimer = setInterval(()=>{
+    step--;
+    slider.value = step;
+    applyNoiseStep(step);
+    if(step <= 0){
+      clearInterval(diffTimer);
+      document.getElementById('diff-status').textContent = `Generation Complete!`;
+    }
+  }, 100);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  MoE SIMULATOR
+// ═══════════════════════════════════════════════════════════════════════════
+function runMoE(){
+  const text = document.getElementById('moe-input').value;
+  const words = text.split(' ').filter(w=>w.length>0);
+  const c = document.getElementById('moe-canvas');
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+  
+  const experts = [
+    {name: 'Expert 0 (Logic/Math)', color: '#38bdf8', y: 50},
+    {name: 'Expert 1 (Linguistics)', color: '#a78bfa', y: 150},
+    {name: 'Expert 2 (Coding/Tech)', color: '#4ade80', y: 250},
+    {name: 'Expert 3 (General)', color: '#fde047', y: 350}
+  ];
+  
+  // Draw Experts
+  experts.forEach(exp => {
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.fillRect(450, exp.y-30, 200, 60);
+    ctx.fillStyle = exp.color;
+    ctx.fillRect(450, exp.y-30, 5, 60);
+    ctx.fillStyle = '#fff'; ctx.font = '14px Outfit';
+    ctx.fillText(exp.name, 470, exp.y+5);
+  });
+  
+  // Draw Router
+  ctx.fillStyle = 'rgba(251,191,36,0.1)';
+  ctx.fillRect(250, 100, 100, 200);
+  ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+  ctx.strokeRect(250, 100, 100, 200);
+  ctx.fillStyle = '#fbbf24'; ctx.font = '16px Outfit';
+  ctx.fillText('Router Net', 260, 205);
+  
+  // Animate routing
+  let currentWord = 0;
+  const routeTimer = setInterval(()=>{
+    if(currentWord >= words.length){ clearInterval(routeTimer); return; }
+    
+    const word = words[currentWord];
+    // Hash word to an expert (simulating routing logic)
+    let hash = 0; for(let i=0;i<word.length;i++) hash += word.charCodeAt(i);
+    const expIdx = hash % 4;
+    const exp = experts[expIdx];
+    
+    const startY = 50 + currentWord*35;
+    
+    // Draw Word
+    ctx.fillStyle = '#fff'; ctx.font = '16px Inter';
+    ctx.fillText(word, 50, startY);
+    
+    // Draw path to router
+    ctx.beginPath(); ctx.moveTo(150, startY-5); ctx.lineTo(250, 200);
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.stroke();
+    
+    // Draw path from router to expert
+    ctx.beginPath(); ctx.moveTo(350, 200); ctx.lineTo(450, exp.y);
+    ctx.strokeStyle = exp.color; ctx.lineWidth = 2; ctx.stroke();
+    
+    currentWord++;
+  }, 400);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  EVENT WIRING
+// ═══════════════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      
+      if(btn.dataset.tab === 'transformer') runTransformer();
+      if(btn.dataset.tab === 'stylegan') runStyleGAN();
+      if(btn.dataset.tab === 'gan') renderGAN();
+      if(btn.dataset.tab === 'diffusion') initDiffusion();
+      if(btn.dataset.tab === 'moe') runMoE();
+    });
+  });
+
+  // RNN
+  document.getElementById('rnn-set-corpus').onclick = rnnSetCorpus;
+  document.getElementById('rnn-reset').onclick = () => { if(rnn){ rnn=new RNN(rnnVocab.length,16,SEQ); rnnCursor=0; rnnLosses=[]; rnnSteps=0; rnnSmooth=0; rnnUpdateViz(null,null); } };
+  document.getElementById('rnn-step1').onclick = () => { rnnDoSteps(1); rnnDrawInput(); };
+  document.getElementById('rnn-step10').onclick = () => { rnnDoSteps(10); rnnDrawInput(); };
+  document.getElementById('rnn-step100').onclick = () => { rnnDoSteps(100); rnnDrawInput(); };
+  document.getElementById('rnn-stop').onclick = () => { clearInterval(rnnAutoTimer); rnnAutoTimer=null; document.getElementById('rnn-auto').textContent='Auto Train'; };
+  document.getElementById('rnn-auto').onclick = function() {
+    if(rnnAutoTimer){ clearInterval(rnnAutoTimer); rnnAutoTimer=null; this.textContent='Auto Train'; }
+    else{ this.textContent='⏸ Stop'; rnnAutoTimer = setInterval(()=>{ rnnDoSteps(5); rnnDrawInput(); },80); }
+  };
+  document.getElementById('rnn-generate').onclick = () => {
+    if(!rnn){ alert('Train first!'); return; }
+    const seed=document.getElementById('rnn-seed').value;
+    const idx=seed?rnnC2I[seed[0]]??0 : Math.floor(Math.random()*rnnVocab.length);
+    document.getElementById('rnn-generated').textContent=rnn.generate(idx,100,rnnI2C);
+  };
+
+  // LSTM
+  document.getElementById('lstm-set-corpus').onclick = lstmSetCorpus;
+  document.getElementById('lstm-reset').onclick = () => { if(lstm){ lstm=new LSTM(lstmVocab.length,12,SEQ); lstmCursor=0; lstmLosses=[]; lstmSteps=0; lstmSmooth=0; lstmUpdateViz(null); } };
+  document.getElementById('lstm-step1').onclick = () => lstmDoSteps(1);
+  document.getElementById('lstm-step10').onclick = () => lstmDoSteps(10);
+  document.getElementById('lstm-step100').onclick = () => lstmDoSteps(100);
+  document.getElementById('lstm-stop').onclick = () => { clearInterval(lstmAutoTimer); lstmAutoTimer=null; document.getElementById('lstm-auto').textContent='Auto Train'; };
+  document.getElementById('lstm-auto').onclick = function() {
+    if(lstmAutoTimer){ clearInterval(lstmAutoTimer); lstmAutoTimer=null; this.textContent='Auto Train'; }
+    else{ this.textContent='⏸ Stop'; lstmAutoTimer=setInterval(()=>lstmDoSteps(5),80); }
+  };
+  document.getElementById('lstm-generate').onclick = () => {
+    if(!lstm){ alert('Train first!'); return; }
+    const seed=document.getElementById('lstm-seed').value;
+    const idx=seed?lstmC2I[seed[0]]??0 : Math.floor(Math.random()*lstmVocab.length);
+    document.getElementById('lstm-generated').textContent=lstm.generate(idx,100,lstmI2C);
+  };
+
+  // CNN
+  initDrawCanvas();
+  initCNNFiltersViz();
+  cnn = new CNN(4,4,3);
+  document.getElementById('cnn-clear').onclick = () => { drawPixels=new Float32Array(CNN_H*CNN_W); redrawCanvas(); cnnRunForwardViz(); };
+  document.getElementById('cnn-invert').onclick = () => { drawPixels=drawPixels.map(v=>1-v); redrawCanvas(); cnnRunForwardViz(); };
+  document.getElementById('cnn-add').onclick = addToDataset;
+  document.getElementById('cnn-classify').onclick = cnnClassify;
+  document.getElementById('cnn-step1').onclick = () => cnnDoSteps(1);
+  document.getElementById('cnn-step10').onclick = () => cnnDoSteps(10);
+  document.getElementById('cnn-epoch').onclick = cnnDoEpoch;
+  document.getElementById('cnn-reset').onclick = cnnReset;
+  document.getElementById('cnn-stop').onclick = () => { clearInterval(cnnAutoTimer); cnnAutoTimer=null; document.getElementById('cnn-auto').textContent='Auto Train'; };
+  document.getElementById('cnn-auto').onclick = function() {
+    if(cnnAutoTimer){ clearInterval(cnnAutoTimer); cnnAutoTimer=null; this.textContent='Auto Train'; }
+    else{ this.textContent='⏸ Stop'; cnnAutoTimer=setInterval(cnnDoEpoch,120); }
+  };
+  document.querySelectorAll('.class-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.class-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      cnnSelectedClass=parseInt(btn.dataset.cls);
+    });
+  });
+  document.getElementById('cnn-lr').addEventListener('input', function() {
+    document.getElementById('cnn-lr-val').textContent = Math.pow(10, parseFloat(this.value)).toExponential(0);
+  });
+
+  // Transformer
+  document.getElementById('trans-process').onclick = runTransformer;
+
+  // StyleGAN
+  ['sg-z1','sg-z2','sg-z3'].forEach(id => {
+    document.getElementById(id).addEventListener('input', runStyleGAN);
+  });
+
+  // GAN
+  document.getElementById('gan-step').onclick = stepGAN;
+  document.getElementById('gan-reset').onclick = () => {
+    ganEpoch=0; ganFake = Array.from({length:100}, ()=>randn());
+    document.getElementById('gan-loss-d').textContent='D Loss: —';
+    document.getElementById('gan-loss-g').textContent='G Loss: —';
+    renderGAN();
+  };
+  document.getElementById('gan-auto').onclick = function() {
+    if(ganAutoTimer){ clearInterval(ganAutoTimer); ganAutoTimer=null; this.textContent='Auto Train'; }
+    else{ this.textContent='⏸ Stop'; ganAutoTimer = setInterval(stepGAN, 100); }
+  };
+
+  // Diffusion
+  document.getElementById('diff-forward-slider').addEventListener('input', (e) => applyNoiseStep(e.target.value));
+  document.getElementById('diff-reverse-btn').onclick = runReverseDiffusion;
+
+  // MoE
+  document.getElementById('moe-process-btn').onclick = runMoE;
+
+  // Draw diagrams
+  const drawArch = (id, text) => {
+    const c=document.getElementById(id); if(!c) return;
+    const ctx=c.getContext('2d'); ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(0,0,c.width,c.height);
+    ctx.fillStyle='#38bdf8'; ctx.font='14px Inter'; ctx.fillText(text, 20, 150);
+  };
+  drawArch('dcgan-vis-c', 'Architecture visualization placeholder. Combines Convs and Upsampling.');
+  drawArch('pix-vis-c', 'U-Net Generator: Encoder -> Bottleneck -> Decoder with Skip Connections.');
+  drawArch('cycle-vis-c', 'G(A->B) -> D(B) ... G(B->A) -> Cycle Loss || A - A_reconstructed ||_1');
+
+  // Initial loads
+  rnnSetCorpus();
+  lstmSetCorpus();
+  cnnRunForwardViz();
+  runTransformer();
+  runStyleGAN();
+  renderGAN();
+});
+</script>
+</body>
+</html>
